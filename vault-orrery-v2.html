@@ -1340,6 +1340,10 @@ body.wrap-on #card-wrap,body.wrap-on #card-wrap-d{display:block}
     <div class="bd">
       <p id="introlede" data-i18n="intro.lede">폴더는 항성, 노트는 행성입니다. 아래 넷이면 충분히 날 수 있습니다.</p>
       <div class="introrow"><u data-i18n="intro.k1">끌기 · 휠</u><b data-i18n="intro.d1">둘러보기 — 궤도 회전과 확대</b></div>
+      <!-- Right-drag gets its own line because Obsidian's own graph pans on a
+           plain drag: a reader coming from there tries that first, gets a
+           turn instead, and concludes there is no pan at all. -->
+      <div class="introrow"><u data-i18n="intro.k7">오른쪽 끌기</u><b data-i18n="intro.d7">화면 옮기기 — 보는 곳을 옆으로 밀기</b></div>
       <!-- Click before M: the mind map is something you do to a note, so the
            card first has to say how a note is picked. G is on the card because
            it is the one thing here nothing else does, and a reader who never
@@ -1972,6 +1976,9 @@ const STR = {
 'intro.k1':    ['끌기 · 휠','DRAG · WHEEL','ドラッグ · ホイール','拖动 · 滚轮'],
 'intro.d1':    ['둘러보기 — 궤도 회전과 확대','Look around — orbit and zoom',
                 '見回す — 軌道回転とズーム','环视 — 轨道旋转与缩放'],
+'intro.k7':    ['오른쪽 끌기','RIGHT-DRAG','右ドラッグ','右键拖动'],
+'intro.d7':    ['화면 옮기기 — 보는 곳을 옆으로 밀기','Pan — slide the view sideways',
+                'パン — 見ている場所を横にずらす','平移 — 把视野推向一侧'],
 'intro.d2':    ['노트 이름으로 찾아가기','Find a note by name','ノート名で探して移動',
                 '按笔记名称查找'],
 'intro.d3':    ['노트 하나의 이웃을 마인드맵으로 펼치기','Open one note\'s neighbourhood as a mind map',
@@ -3242,10 +3249,21 @@ function gapStep(dt) {
    never far from clipping the sky behind it.                             */
 const FOG_D0 = 0.00026, FOG_R0 = 6000, FAR_0 = 40000;
 let farNow = FAR_0;
+/* How far the wheel can pull the camera back. It was a fixed twenty-four
+   thousand, which is plenty for a few hundred notes and nowhere near enough
+   for a few thousand: from about twelve hundred notes the opening framing was
+   already pinned at its own ceiling, and a four-thousand-note vault ran off
+   both edges of the screen with the wheel at its stop. fitView() raises it to
+   the vault it has just framed; it never goes below the old number, so a
+   vault that fitted before zooms exactly as it did. */
+const DIST_MAX_0 = 24000;
+let DIST_MAX = DIST_MAX_0;
 function applyDepth() {
   const reach = Math.max(600, (SHELL_R || 1600) * gapSys);
-  scene.fog.density = FOG_D0 * Math.min(1, FOG_R0 / reach);
-  const far = Math.max(FAR_0, reach * 3 + 20000);
+  /* a longer pull-back thins the air in proportion, or the extra range would
+     only be a longer walk into the same grey wall */
+  scene.fog.density = FOG_D0 * Math.min(1, FOG_R0 / reach, DIST_MAX_0 / DIST_MAX);
+  const far = Math.max(FAR_0, reach * 3 + 20000, DIST_MAX * 2);
   /* the projection matrix is rebuilt when this moves, so it is compared
      rather than assigned — the spring calls this on every frame it runs */
   if (Math.abs(far - farNow) > farNow * 0.02) {
@@ -10150,7 +10168,7 @@ function orbitBy(dx, dy, live) {
   if (live) { rig.aX += dx; rig.aY += dy; }
   nudge();
 }
-function zoomBy(f) { rig.distD = clamp(rig.distD * f, 12, 24000); nudge(); }
+function zoomBy(f) { rig.distD = clamp(rig.distD * f, 12, DIST_MAX); nudge(); }
 function panBy(dx, dy) {
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
   const up    = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
@@ -10224,7 +10242,14 @@ function fitView() {
   /* the photo card the same way, less so: it is a portrait, and a portrait
      can lose the outermost scatter to have the systems read */
   const fit = FLOAT.on ? FLOAT.fit : MINI.on ? 0.6 : CARD.on ? 0.8 * tall : tall;
-  rig.distD = N ? clamp((m * 1.25 + 120) * fit, 200, 22000) : 1250;
+  /* The opening frame used to stop at twenty-two thousand whatever the vault
+     needed, so a big one opened with its outer systems off screen and no
+     wheel left to bring them in. Now the frame is what the vault asks for,
+     and the wheel keeps the same headroom past it that a small vault has. */
+  const want = (m * 1.25 + 120) * fit;
+  DIST_MAX = Math.max(DIST_MAX_0, want * 1.6);
+  applyDepth();
+  rig.distD = N ? clamp(want, 200, DIST_MAX) : 1250;
   rig.dist  = rig.distD * 1.35;                // ease in from further out
   rig.tgt.set(0,0,0);
   /* remember this framing as the vault's home, so the reset gesture has
@@ -14097,6 +14122,12 @@ canvas.addEventListener('pointermove', e => {
   mouseNDC.x = (e.clientX/innerWidth)*2-1;
   mouseNDC.y = -(e.clientY/innerHeight)*2+1;
   pointerIn = true;
+  /* A mouse that moves with no button down is not dragging, whatever this
+     handler last heard. If the release never reached us, the drag used to
+     stay alive and every move after it turned the view, with no button held,
+     until the next click — and R looked broken, because the next nudge of the
+     mouse swung the camera straight back off the home it had just restored. */
+  if (dragging && e.pointerType === 'mouse' && e.buttons === 0) dropDrag();
   if (dragging) {
     moved += Math.abs(dx) + Math.abs(dy);
     if (dragNodeIdx >= 0) dragBody(dragNodeIdx, mouseNDC.x, mouseNDC.y, 1/60);
@@ -14112,6 +14143,22 @@ canvas.addEventListener('pointermove', e => {
 /* Leaving the canvas — which includes moving onto any of the HUD panes laid
    over it — has to drop the hover, or the label and the reticle stay pinned
    to a body nobody is pointing at any more. */
+/* The ways a drag ends without a release: the browser cancels the pointer,
+   capture is taken away, or the window loses focus mid-drag (alt-tab, a
+   system dialog). None of them is a click, so this only lets go — it never
+   selects, and a body that was being moved is handed back to its spring. */
+function dropDrag() {
+  if (!dragging) return;
+  if (dragNodeIdx >= 0) { dispActive.add(dragNodeIdx); grabbed = -1; dragNodeIdx = -1; }
+  dragging = 0;
+}
+canvas.addEventListener('pointercancel', dropDrag);
+canvas.addEventListener('lostpointercapture', e => {
+  /* capture is released just before a normal pointerup is dispatched to the
+     window, so wait a tick: a real release gets to run its click logic first */
+  setTimeout(dropDrag, 0);
+});
+addEventListener('blur', dropDrag);
 canvas.addEventListener('pointerenter', () => { pointerIn = true; });
 canvas.addEventListener('pointerleave', () => {
   if (dragging) return;                       // capture keeps the drag alive

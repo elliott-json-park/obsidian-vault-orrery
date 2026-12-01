@@ -4,6 +4,12 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.9.1
+
+- **Big vaults fit on screen.** The camera could only pull back a fixed distance, so a vault of a thousand notes or more opened with its outer star systems off screen and the wheel could not bring them in. The opening view and the zoom-out limit now grow with the vault. Smaller vaults zoom exactly as before. Thanks to the Reddit commenter who tried it on a 4,000-note vault for the report.
+- **The view no longer turns on its own after a drag.** If a drag ended without the mouse button release reaching the view (switching windows mid-drag, for example), moving the mouse kept turning the camera with no button held, and R seemed not to work. The drag now ends there.
+- **The first card mentions panning.** FIRST FLIGHT now has a line for right-drag, which slides the view sideways.
+
 ## 2.9.0
 
 - **Folders whose notes are not linked can have a star of their own.** By default a note that no other note links to goes to a yearly archive system, so a folder of unlinked notes never shows up in STAR SYSTEMS. Turn on *Unlinked notes stay in their folder* under Settings → Vault Orrery to keep every note in its own folder's system. Notes listed in another note's `sources` stay its moons either way. Thanks @ZephyrIsla for the report (#2).
