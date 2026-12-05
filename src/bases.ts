@@ -2,6 +2,7 @@ import { BasesView, TFile } from 'obsidian';
 import type { QueryController } from 'obsidian';
 import type { OrreryApi } from './engine.generated.js';
 import { mountEngine, hostIcon, openNoteFrom, hoverNote, orreryFiles } from './host';
+import { showStartError } from './start-error';
 import type VaultOrreryPlugin from './main';
 
 /* An Orrery view for Bases.
@@ -59,8 +60,7 @@ export function registerOrreryBasesView(plugin: VaultOrreryPlugin): boolean {
         this.api = mountEngine(root, plugin.engineStore(), false);
       } catch (e) {
         console.error('Vault Orrery: engine failed to start in a Base', e);
-        host.empty();
-        host.createEl('p', { text: 'Vault Orrery could not start. See the developer console for details.' });
+        showStartError(host, e);
         return;
       }
       /* No leaf of our own to keep clear of: a click opens the note in the

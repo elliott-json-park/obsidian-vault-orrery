@@ -355,3 +355,9 @@
 @media (prefers-reduced-motion: reduce) {
   .modal.vo-star-modal, .vo-star-orbit, .vo-star-log dd.is-pending { animation: none; }
 }
+
+/* Shown in place of the view when the engine cannot start (2.9.2). */
+.vo-start-error { padding: var(--size-4-4); max-width: 40em; color: var(--text-normal); user-select: text; }
+.vo-start-error p { margin: 0 0 var(--size-4-2); }
+.vo-start-error-title { font-weight: var(--font-semibold); }
+.vo-start-error-reason { font-family: var(--font-monospace); font-size: var(--font-ui-small); color: var(--text-muted); word-break: break-word; }

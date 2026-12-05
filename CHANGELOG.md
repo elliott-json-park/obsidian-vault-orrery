@@ -4,6 +4,10 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.9.2
+
+- **When the view can't start, it now says why.** It used to show only "could not start, see the developer console", and the reason was hidden in the console. The view now shows the reason itself, and when your computer couldn't open a 3D (WebGL) view, which is the usual cause, it tells you to turn on hardware acceleration under Settings → Appearance → Advanced and restart Obsidian. Thanks to the Reddit commenter who reported it.
+
 ## 2.9.1
 
 - **Big vaults fit on screen.** The camera could only pull back a fixed distance, so a vault of a thousand notes or more opened with its outer star systems off screen and the wheel could not bring them in. The opening view and the zoom-out limit now grow with the vault. Smaller vaults zoom exactly as before. Thanks to the Reddit commenter who tried it on a 4,000-note vault for the report.

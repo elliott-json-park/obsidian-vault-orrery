@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf, Notice, TFile, debounce, setIcon } from 'obsidian';
 import type { OrreryApi } from './engine.generated.js';
 import { mountEngine, hostIcon, openNoteFrom, hoverNote, orreryFiles } from './host';
+import { showStartError } from './start-error';
 import type VaultOrreryPlugin from './main';
 
 export { HOVER_SOURCE } from './host';
@@ -50,8 +51,7 @@ export class OrreryView extends ItemView {
         this.mini);
     } catch (e) {
       console.error('Vault Orrery: engine failed to start', e);
-      host.empty();
-      host.createEl('p', { text: 'Vault Orrery could not start. See the developer console for details.' });
+      showStartError(host, e);
       return;
     }
 
