@@ -1351,6 +1351,9 @@ body.wrap-on #card-wrap,body.wrap-on #card-wrap-d{display:block}
       <div class="introrow"><u data-i18n="intro.k5">클릭</u><b data-i18n="intro.d5">노트 읽기 — 속성·링크·발췌가 오른쪽에 뜹니다</b></div>
       <div class="introrow"><u data-i18n="intro.k3">M · 더블클릭</u><b data-i18n="intro.d3">노트 하나의 이웃을 마인드맵으로 펼치기</b></div>
       <div class="introrow"><u>G</u><b data-i18n="intro.d6">볼트가 생겨난 순서대로 다시 재생하기</b></div>
+      <!-- The view opens beside one planet, so the way out to the rest of the
+           vault has to be on the first card. -->
+      <div class="introrow"><u>R</u><b data-i18n="intro.d8">볼트 전체 보기, 한 번 더 누르면 처음 행성으로</b></div>
       <div class="introrow" id="introopen" style="display:none"><u>O</u><b data-i18n="intro.d4">고른 노트를 옵시디언에서 열기</b></div>
       <p id="introfoot" data-i18n="intro.foot">나머지는 왼쪽 아래 SHORTCUTS 목록에 있습니다. [ ? ] 를 누르면 이 안내가 다시 열립니다.</p>
       <div id="introbtns">
@@ -1985,6 +1988,8 @@ const STR = {
                 'ノート一つの隣人をマインドマップで開く','把一篇笔记的邻居展开为思维导图'],
 'intro.d4':    ['고른 노트를 옵시디언에서 열기','Open the selected note in Obsidian',
                 '選んだノートをObsidianで開く','在 Obsidian 中打开所选笔记'],
+'intro.d8':    ['볼트 전체 보기, 한 번 더 누르면 처음 행성으로','See the whole vault; press again for the planet you opened on',
+                'ボルト全体を見る。もう一度押すと最初の惑星へ','查看整个仓库；再按一次回到最初的行星'],
 'intro.foot':  ['나머지는 왼쪽 레일에 있습니다. ? 를 누르면 단축키 목록이, 그 제목줄의 [ ? ] 를 누르면 하나하나 설명이 붙은 전체 안내가 열립니다.',
                 'The rest are on the rail at the left. Its ? opens the shortcut list, and the [ ? ] in that list\'s title bar opens the full guide, with a line on each of them.',
                 '残りは左のレールにあります。? でショートカット一覧が、その見出しの [ ? ] で一つずつ説明のついた全体ガイドが開きます。',
@@ -2021,10 +2026,10 @@ const STR = {
                 'Pulls one body out of place. It springs back when you let go, and NODE GRAVITY decides how hard.',
                 '天体を一つ引き出します。離すと元に戻り、その強さは NODE GRAVITY が決めます。',
                 '把某个天体拉出原位。松手后会弹回，回弹的力度由 NODE GRAVITY 决定。'],
-'guide.reset': ['시점을 처음 자리로 되돌립니다. 선택과 모드는 건드리지 않습니다.',
-                'Puts the camera back where it started. Leaves the selection and the modes alone.',
-                '視点を最初の位置に戻します。選択とモードには触れません。',
-                '把视角恢复到初始位置。不改动选择与模式。'],
+'guide.reset': ['볼트 전체가 보이는 자리로 물러납니다. 이미 그 자리면 처음 열렸던 행성으로 들어갑니다. 선택과 모드는 건드리지 않습니다.',
+                'Pulls back to the whole vault. Already there, it goes in to the planet the view opened on. Leaves modes alone.',
+                'ボルト全体が見える位置まで下がります。すでにその位置なら、最初に開いた惑星へ寄ります。モードはそのままです。',
+                '拉远到能看见整个仓库的位置。如果已在该位置，则靠近打开时的那颗行星。不影响模式。'],
 
 'guide.search':['노트와 조절기와 동작이 한 상자에 들어옵니다. 노트는 이름·경로·태그·속성 어느 쪽으로도 걸립니다.',
                 'Notes, controls and actions in one box. A note matches on its name, its path, its tags or its properties.',
@@ -4434,6 +4439,18 @@ renderer.setPixelRatio(MINI.on && !FLOAT.on ? 1 : Math.min(devicePixelRatio, 2))
    the canvas holds where there is no cosmos is the page underneath. */
 renderer.setClearColor(FLOAT.on ? 0x000000 : 0x02040a, FLOAT.on ? 0 : 1);
 renderer.outputEncoding = THREE.sRGBEncoding;
+/* ---- the painted sky (2.10) ----
+   The full view's sky, sun, link weight, names and opening shot. The sidebar's
+   mini and the floating orrery keep the older, cheaper look: one is on all day
+   at a tenth of the size, the other has no sky to paint. It needs a 3D texture
+   for its noise, so a WebGL1 context keeps the older look too.
+     sky     the baked sky's gain at STARFIELD's default
+     link    how much of LINK GLOW a link nobody pointed at keeps
+     close   the body the opening shot is standing next to, or -1
+   The rest of it is built further down, under PAINTED SKY. */
+const SKY2 = { on: !MINI.on && renderer.capabilities.isWebGL2, sky: .85, link: .26, close: -1,
+               uOn: { value: 0 }, uNear: { value: 1 } };
+SKY2.uOn.value = SKY2.on ? 1 : 0;
 /* three zeroes its counters at the top of every render() call, which was fine
    while a frame was one call and became a lie the moment the bloom chain made
    it nine: the readout ended up describing whichever pass happened to be last
@@ -5154,7 +5171,7 @@ function floatAlphaStep() {
 function renderFrame() {
   renderer.info.reset();
   if (FLOAT.on) floatAlphaStep();
-  const amt = SET.blm;
+  const amt = SET.blm * (SKY2.on ? .72 : 1);
   const sun = SET.ray > 0.02 ? sunScreen() : null;
   /* Two fades, and both of them are about where the source is rather than how
      much of it was asked for.
@@ -5174,7 +5191,7 @@ function renderFrame() {
     const edge = clamp(1.9 - Math.max(Math.abs(sun.x), Math.abs(sun.y)), 0, 1);
     const room = clamp(camera.position.distanceTo(sunObj.position) /
                        ((RAD[coreIdx] || 17) * 34) - 0.12, 0, 1);
-    rayAmt = SET.ray * edge * room * room;
+    rayAmt = SET.ray * edge * room * room * (SKY2.on ? .22 : 1);
   }
   /* The grade, as one number for the gate below. Taken as a max rather than
      a sum: any one of the four being wanted is enough to need the pass, and
@@ -5231,7 +5248,7 @@ function renderFrame() {
   }
   /* the lens, from what the blur has already made: the ghosts off the
      widest stage, the streak off the tightest */
-  const flare = glow && SET.flr > 0.02 ? SET.flr : 0;
+  const flare = glow && SET.flr > 0.02 ? SET.flr * (SKY2.on ? .3 : 1) : 0;
   if (flare > 0) {
     const hw = BLOOM.a.width, hh = BLOOM.a.height;
     BLOOM.flare.uniforms.tSrc.value = BLOOM.a3.texture;
@@ -7723,7 +7740,7 @@ vec3 spin(vec3 q, float a){
 }
 vec3 spinDiff(vec3 q, float a){ return spin(q, a * omega(q.y)); }`;
 const SUN_F = `
-uniform float uTime;
+uniform float uTime; uniform float uPainted; uniform float uNear;
 /* ---- how brightly this star burns, which is not the same as how opaque ----
    SYSTEM GLOW used to arrive as the disc's alpha, and a star turned down that
    way does not get dimmer: it gets see-through, and the nebula behind it
@@ -7911,6 +7928,24 @@ void main(){
   /* a system switched off in the legend has to be able to take its star
      with it, and an opaque disc cannot be dimmed */
   if (vA < 0.003) discard;
+  if (uPainted > 0.5) {
+    /* the painted sky's sun: a boiling plasma, large flows under fine grain,
+       which settles to a bright disc from far off (uNear) */
+    vec3 wq = q + (vec3(fbm(q * 3.1 + sT * 0.012), fbm(q * 3.1 + 17.0), fbm(q * 3.1 + 31.0 - sT * 0.010)) - 0.47) * 0.55;
+    float big = fbm(wq * 4.2 + vec3(0.0, sT * 0.016, 0.0));
+    float mid = fbm(wq * 15.0 - vec3(sT * 0.030, 0.0, 0.0));
+    float gr  = fbm(q * 52.0 + vec3(0.0, sT * 0.06, 0.0));
+    float h = 0.50 * smoothstep(0.24, 0.70, big) + 0.32 * smoothstep(0.22, 0.72, mid) + 0.18 * smoothstep(0.20, 0.75, gr);
+    h = clamp(h * 1.12 - 0.42 * clamp(pen + umb * 0.7, 0.0, 1.0) + fac * 0.14, 0.0, 1.0);
+    h *= 0.52 + 0.48 * mu;
+    vec3 hot = mix(vec3(0.36, 0.055, 0.010), vec3(0.93, 0.30, 0.045), smoothstep(0.02, 0.38, h));
+    hot = mix(hot, vec3(1.0, 0.62, 0.17), smoothstep(0.32, 0.62, h));
+    hot = mix(hot, vec3(1.0, 0.90, 0.62), smoothstep(0.58, 0.95, h));
+    hot += vec3(1.0, 0.42, 0.12) * pow(1.0 - mu, 5.0) * 0.45;
+    hot = mix(mix(vec3(1.0, 0.72, 0.36), vec3(1.0, 0.94, 0.80), pow(mu, 0.7)) * 1.15, hot * 1.08, uNear);
+    gl_FragColor = vec4(hot, vA);
+    return;
+  }
   gl_FragColor = vec4(pow(clamp(tint * v * uBright, 0.0, 1.0), vec3(0.4545)), vA);
 }`;
 /* The chromosphere. Front faces, additively blended, on a shell four per cent
@@ -9212,7 +9247,7 @@ if (N && coreIdx >= 0) {
        hub's own shells and to the light it casts, which is a different
        question from how bright its photosphere is. The folder stars use it
        because SYSTEM GLOW is asking exactly that question of them. */
-    uniforms: { uTime: { value: 0 }, uBright: { value: 1 },
+    uniforms: { uPainted: SKY2.uOn, uNear: SKY2.uNear, uTime: { value: 0 }, uBright: { value: 1 },
                 /* the G row for the middle of the disc — our own sun's cream —
                    and the M row for the limb. Both are rows of the same table
                    the starfield is coloured from, so the hub cannot drift out
@@ -9903,6 +9938,7 @@ function makeLabel(text, color, size, wide) {
   const s0 = String(text);
   const txt = s0.length > LBL_MAX_CH ? s0.slice(0, LBL_MAX_CH - 1) + '…' : s0;
   const lf = labelFace(txt);
+  if (SKY2.on) return labelSprite(SKY2.label(txt, !!wide, lf.face), size, !wide);
   const fs = 46, pad = 15, ring = Math.round(fs * (lf.dense ? 0.11 : 0.15));
   const c = document.createElement('canvas'), x = c.getContext('2d');
   const font = (lf.dense ? (wide ? '600 ' : '400 ') : (wide ? '700 ' : '600 ')) + fs + 'px ' + lf.face;
@@ -9924,6 +9960,9 @@ function makeLabel(text, color, size, wide) {
   x.strokeText(txt, pad, y);
   x.fillStyle = '#eaf9ff';
   x.fillText(txt, pad, y);
+  return labelSprite(c, size, true);
+}
+function labelSprite(c, size, fog) {
   const t = new THREE.CanvasTexture(c);
   /* Mipmaps and anisotropy, which is what turns a shrinking label from a
      sparkling mess into text that simply gets smaller. WebGL1 will only build
@@ -9936,7 +9975,7 @@ function makeLabel(text, color, size, wide) {
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = Math.max(1, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, transparent:true,
-    depthWrite:false, depthTest:true, opacity:.9 }));
+    depthWrite:false, depthTest:true, opacity:.9, fog }));
   s.scale.set(size * c.width/c.height, size, 1);
   s.renderOrder = 5;
   return s;
@@ -10039,7 +10078,8 @@ const HOME = { th:0.62, ph:0.95, dist:1250 };
 function homeView() {
   rig.follow = -1;
   rig.tgtD.set(0,0,0);
-  rig.thD = HOME.th; rig.phD = HOME.ph; rig.distD = HOME.dist; rig.rollD = 0;
+  /* the short way round, however many turns the view has made since */
+  rig.thD = HOME.th + Math.round((rig.th - HOME.th) / TAU) * TAU; rig.phD = HOME.ph; rig.distD = HOME.dist; rig.rollD = 0;
   rig.thV = 0; rig.phV = 0;
   nudge();
 }
@@ -10181,7 +10221,11 @@ function panBy(dx, dy) {
 }
 function resetView() {
   /* only the damped targets move, so the camera slides back out to the
-     opening framing rather than cutting to it */
+     whole vault rather than cutting to it. Already there, it goes in to the
+     planet the view opened on: the two framings are one key apart. */
+  const wide = selected < 0 && rig.follow < 0 && !mindOpen && !GEN.on &&
+               rig.tgtD.lengthSq() < 1 && Math.abs(rig.distD - HOME.dist) < 1;
+  if (SKY2.on && wide && SKY2.open(false)) { toast('OPENING VIEW'); return; }
   homeView();
   toast('VIEW RESET');
 }
@@ -10226,6 +10270,7 @@ function fitView() {
   const m = fitRadius();
   rig.follow = -1;
   rig.tgtD.set(0,0,0); rig.rollD = 0; rig.thD = 0.62; rig.phD = 0.95;
+  if (SKY2.on) { rig.thD = SKY2.th; rig.phD = SKY2.ph; }
   rig.thV = 0; rig.phV = 0;
   /* 1.25 of the fitted radius, down from 1.7. The percentile fit already
      drops the scatter; what was left was a frame with the vault in its
@@ -14451,6 +14496,8 @@ function heroWant() {
     return Math.sqrt(dx*dx+dy*dy+dz*dz) < RAD[i] * 70;
   };
   if (near(selected)) return selected;
+  /* the opening shot stands next to a planet nobody has chosen */
+  if (SKY2.on && selected < 0 && !mindOpen && rig.follow === SKY2.close && near(SKY2.close)) return SKY2.close;
   return -1;
 }
 /* the note's own world, handed to the mesh as a uniform. Nothing is
@@ -14951,7 +14998,7 @@ function updatePositions(dtms) {
     sunObj.scale.setScalar(ig * (RAD[coreIdx] / (u.R || 1)));
     u.surface.scale.setScalar(b);
     u.halo.scale.setScalar(1 + Math.sin(t*0.00061 + 1.4) * 0.05);
-    coreLight.intensity = u.lit * clamp(ig, 0, 1) * SET.briSun;
+    coreLight.intensity = u.lit * clamp(ig, 0, 1) * SET.briSun * (SKY2.on ? .8 : 1);
   }
 
   /* ORBIT SPREAD only touches what orbits something — planets round their
@@ -15705,6 +15752,19 @@ function writeLinks() {
        what it is for, and not between tiers, which would be a lie. */
     str *= fogAt(eyeD);
     if (FLOAT.on) str *= FLOAT.linkGain;
+    /* Links rest quietly until one of their ends is pointed at or chosen, and
+       a link passing close to the eye fades rather than crossing the frame as
+       a beam. The map and a traced route draw theirs at full strength. */
+    if (SKY2.on && !mindOpen && !rtOn) {
+      const own = sel >= 0 ? (ia === sel || ib === sel)
+                                : hov >= 0 && (ia === hov || ib === hov);
+      str *= own ? (sel >= 0 ? .62 : 1.15) : SKY2.link;
+      if (!own) {
+        const na = Math.min((ax-cx)*(ax-cx)+(ay-cy)*(ay-cy)+(az-cz)*(az-cz),
+                            (bx-cx)*(bx-cx)+(by-cy)*(by-cy)+(bz-cz)*(bz-cz));
+        str *= clamp(Math.sqrt(na) / 320, .12, 1);
+      }
+    }
 
     const dx = ax-bx, dy = ay-by, dz = az-bz;
     const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
@@ -16004,7 +16064,7 @@ function writeLinks() {
       ribVert(LP, LC, w, qx, qy, qz,
               _rq[bi]-_rq[ai], _rq[bi+1]-_rq[ai+1], _rq[bi+2]-_rq[ai+2],
               qx-cx, qy-cy, qz-cz,
-              gap ? 0 : hw,
+              gap ? 0 : SKY2.on ? Math.min(hw, wpx * 0.5 * Math.sqrt((qx-cx)*(qx-cx) + (qy-cy)*(qy-cy) + (qz-cz)*(qz-cz)) / fpx) : hw,
               (tr + dar*ka + dbr*kb) * hot,
               (tg + dag*ka + dbg*kb) * hot,
               (tb + dab*ka + dbb*kb) * hot);
@@ -16330,6 +16390,7 @@ function writeLabels() {
          condensed, and the label goes with it */
       const cv = L.cat.vis === undefined ? (L.cat.on ? 1 : 0) : L.cat.vis;
       op = clamp((L.far - d) / (L.far*.55), 0, 1) * (0.12 + cv * 0.83) * (cv < .05 ? 0 : 1);
+      if (SKY2.on && cv > .5 && d >= L.far * .4) op = Math.max(op, .62);
       if (d < 130) op *= clamp(d/130, 0, 1);
       /* A folder outranks any note in it. It is the middle term of the whole
          picture, there are two orders of magnitude fewer of them, and a
@@ -16350,17 +16411,21 @@ function writeLabels() {
        pixels of air. */
     const k = clamp(d * 0.0016, .55, 5.2);
     const base = L.node ? (12 + Math.min(7, nodes[L.idx].inb*.12)) : (L.cat.tier===0?22:17);
-    let hgt = base * k;
+    let hgt = base * k * (SKY2.on && !mindOpen ? .74 : 1);
     /* Inside the mind map there are a handful of names and each one is the
        point of the view, so none is drawn smaller than can be read: the card
        is 76 units tall with 46 of glyph, and 22 px of card is a 13 px line.
        Outside it the cosmos keeps its own scale, where a far label is meant
        to be small and the arbitration below thins out the crowd. */
     if (mindOpen) hgt = Math.max(hgt, MM_LABEL_PX * d / fpx);
+    /* a folder's name keeps a readable size however far out the whole vault
+       puts the camera; a note's shrinks away, since there are hundreds */
+    else if (SKY2.on) hgt = clamp(hgt, (L.node ? 0 : 21) * d / fpx, (L.node ? 30 : 34) * d / fpx);
     const img = L.sprite.material.map.image;
     const asp = img.width / img.height;
     const hpx = hgt * fpx / d;
-    const bodyR = L.node ? RAD[L.idx] : (L.cat.sR || L.cat.R || 6);
+    /* the opening shot's planet may be ringed: its name clears the rings */
+    const bodyR = L.node ? RAD[L.idx] * (SKY2.on && L.idx === SKY2.close && ringIdx.indexOf(L.idx) >= 0 ? 1.42 : 1) : (L.cat.sR || L.cat.R || 6);
     const off = (bodyR * fpx / d * 1.3 + hpx * 0.62 + 5) * d / fpx;
     const lx = p.x + ux*off, ly = p.y + uy*off, lz = p.z + uz*off;
 
@@ -16701,6 +16766,8 @@ canvas.addEventListener('webglcontextrestored', () => {
   /* The drawing buffer comes back at whatever size the new context chose, and
      the leaf may well have been resized while we were dark. */
   resize();
+  /* a render target comes back empty, and the sky is one */
+  if (SKY2.on) SKY2.bake();
   runSync();
   toast(T('gl.restored'));
 }, false);
@@ -17074,6 +17141,7 @@ function frameLoop(now) {
   /* the ground goes on last, over the sky it belongs to — unless the bloom
      path drew it already, which it has to, or the one surface in frame would
      be the one thing light did not spill onto */
+  if (SKY2.on) SKY2.frame(t);
   const composited = renderFrame();
   /* read back in the same tick as the draw — there is no preserved buffer */
   if (CARD.on) cardAfterRender();
@@ -18467,6 +18535,7 @@ function orbitRestore(m) {
    anything else that changes the layout rather than the vault. */
 let lastData = null;
 function swapVault(data, keep) {
+  const had = N > 0, atOpen = SKY2.close >= 0 && rig.follow === SKY2.close;
   lastData = data;
   /* Read before anything is torn down: it describes the cosmos that is about
      to be thrown away, and it is the only chance to. */
@@ -18494,7 +18563,10 @@ function swapVault(data, keep) {
      no frame ever observes `world` as null and the clock would not otherwise
      restart. */
   worldAge = 0;
-  if (keep) viewRestore(keep); else fitView();
+  /* a quiet reload keeps the reader's view — unless there was no vault on
+     screen to have a view of, which is a first opening whoever asked for it */
+  if (keep && had) { viewRestore(keep); SKY2.close = atOpen ? rig.follow : -1; }
+  else { fitView(); if (SKY2.on) SKY2.open(true); }
   /* re-resolve after the fit, so the marker is placed against the cosmos that
      is actually on screen rather than the one that has just been thrown away */
   setActivePath(activePath);
@@ -18966,6 +19038,355 @@ $('keyshelp').onclick = e => {
   showGuide();
 };
 
+/* ========================================================== PAINTED SKY
+   See SKY2, beside the renderer, for what it covers and where it is off. */
+(function paintedSky() {
+  if (!SKY2.on) return;
+
+  /* ---- the galactic plane ----
+     Laid so the whole-vault view looks across the band at a slant, with the
+     galactic centre up and to the right of the hub. */
+  const D1 = new THREE.Vector3(-0.473, -0.582, -0.662).normalize();
+  const R1 = new THREE.Vector3().crossVectors(D1, new THREE.Vector3(0, 1, 0)).normalize();
+  const U1 = new THREE.Vector3().crossVectors(R1, D1);
+  const TILT = 0.62;
+  const Tn = R1.clone().multiplyScalar(Math.cos(TILT)).addScaledVector(U1, Math.sin(TILT));
+  const GN = new THREE.Vector3().crossVectors(D1, Tn).normalize();
+  const CORE_AT = 0.95;
+  const GX = D1.clone().multiplyScalar(Math.cos(CORE_AT)).addScaledVector(Tn, Math.sin(CORE_AT)).normalize();
+  const GY = new THREE.Vector3().crossVectors(GN, GX).normalize();
+  const gal = (lon, lat) => GX.clone().multiplyScalar(Math.cos(lon) * Math.cos(lat))
+    .addScaledVector(GY, Math.sin(lon) * Math.cos(lat)).addScaledVector(GN, Math.sin(lat));
+  /* the whole-vault view faces the galactic centre; see fitView */
+  SKY2.th = Math.atan2(-GX.x, -GX.z) + .30; SKY2.ph = 1.02;
+
+  /* ---- the large nebulae ---- longitude, latitude, size, two colours, strength */
+  const NEB = [
+    [ 0.62,  0.20, 0.30, [0.95, 0.24, 0.42], [0.36, 0.42, 1.00], 0.95],
+    [-0.75, -0.24, 0.34, [0.16, 0.62, 0.78], [0.42, 0.28, 0.95], 0.85],
+    [-1.55,  0.16, 0.40, [0.20, 0.40, 1.00], [0.90, 0.30, 0.55], 0.80],
+    [ 1.70, -0.30, 0.42, [0.85, 0.30, 0.50], [0.98, 0.58, 0.30], 0.70],
+    [ 2.60,  0.34, 0.46, [0.14, 0.58, 0.66], [0.24, 0.34, 0.95], 0.70],
+    [-2.45, -0.40, 0.44, [0.62, 0.26, 0.92], [0.22, 0.52, 0.95], 0.70],
+  ];
+
+  const NOISE = `
+  precision highp sampler3D;
+  uniform sampler3D uN3;
+  float h31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float vn(vec3 p){ vec3 i = floor(p), f = p - i; f = f*f*(3.0-2.0*f); return texture(uN3, (i + f + 0.5) / 64.0).r; }
+  const mat3 RM = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
+  float fbm(vec3 p, int oct){
+    float s = 0.0, a = 0.5, n = 0.0;
+    for (int i = 0; i < oct; i++) { s += a * vn(p); n += a; p = RM * p * 2.03 + 3.7; a *= 0.52; }
+    return s / n;
+  }
+  float ridge(vec3 p, int oct){
+    float s = 0.0, a = 0.5, n = 0.0;
+    for (int i = 0; i < oct; i++) { float v = 1.0 - abs(2.0 * vn(p) - 1.0); s += a * v * v; n += a; p = RM * p * 2.07 + 5.1; a *= 0.54; }
+    return s / n;
+  }`;
+  function noise3() {
+    const n = 64, d = new Uint8Array(n*n*n); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 256;
+    const t = new THREE.DataTexture3D(d, n, n, n);
+    t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.unpackAlignment = 1;
+    t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  }
+  const BAKE_F = `
+  precision highp float;
+  uniform int uFace; uniform int uMode; uniform float uSize; uniform vec3 uN, uX, uY;
+  uniform vec4 uNb[6]; uniform vec4 uCa[6]; uniform vec4 uCb[6];
+  varying vec2 vUv2;
+  ${NOISE}
+  vec3 dirOf(vec2 s){
+    if (uFace == 0) return vec3( 1.0, -s.y, -s.x);
+    if (uFace == 1) return vec3(-1.0, -s.y,  s.x);
+    if (uFace == 2) return vec3( s.x,  1.0,  s.y);
+    if (uFace == 3) return vec3( s.x, -1.0, -s.y);
+    if (uFace == 4) return vec3( s.x, -s.y,  1.0);
+    return vec3(-s.x, -s.y, -1.0);
+  }
+  void main(){
+    vec3 d = normalize(dirOf(vUv2 * 2.0 - 1.0));
+    float b = dot(d, uN), x = dot(d, uX);
+    vec3 w = vec3(fbm(d*2.6+11.0,4), fbm(d*2.6+37.0,4), fbm(d*2.6+71.0,4)) - 0.5;
+    vec3 q = d + w * 0.17;
+    float bb = b + (fbm(d*1.9+5.0,3) - 0.5) * 0.16;
+    float toCore = smoothstep(-0.5, 1.0, x);
+    float wid = mix(0.070, 0.175, toCore * toCore);
+    float cl = fbm(q*5.5, 7), fine = fbm(q*17.0+9.0, 6);
+    float disk = exp(-bb*bb/(2.0*wid*wid));
+    float halo = exp(-bb*bb/(2.0*wid*wid*7.0));
+    float bulge = exp(-((1.0-x)*(1.0-x)*16.0 + b*b*26.0));
+    float light = disk * (0.16 + 1.25*smoothstep(0.36, 0.72, cl)) * (0.25 + 1.5*fine*fine*1.6) * mix(0.42, 0.92, toCore)
+                + halo * 0.09 * (0.5 + cl) + bulge * (0.30 + 0.62*cl) * (0.5 + fine);
+
+    /* dust: a great rift along the band, and thin tendrils reaching out of it */
+    float lane = bb + 0.012 + (fbm(d*3.4+23.0,4)-0.5)*0.11;
+    float f1 = fbm(q*6.5+3.1, 7), r1 = ridge(q*4.6+13.0, 6);
+    float great = exp(-pow(lane/(wid*0.50), 2.0)) * smoothstep(0.34, 0.60, f1*0.60 + r1*0.44);
+    float tend  = exp(-pow(lane/(wid*1.7), 2.0)) * smoothstep(0.52, 0.86, r1) * smoothstep(0.42, 0.62, f1);
+    float tau = (great*3.4 + tend*2.4) * mix(0.55, 1.0, toCore);
+    vec3 T = exp(-tau * vec3(0.98, 1.06, 1.15));
+
+    vec3 young = vec3(0.50, 0.66, 1.00), old = vec3(1.00, 0.87, 0.76);
+    vec3 pop = mix(young, old, clamp(pow(max(x,0.0), 2.2)*1.15 + (cl-0.5)*0.9, 0.0, 1.0));
+    vec3 c = pop * light * (0.34 + 0.30*bulge) * T;
+    if (uMode == 1) { float k = clamp(light * T.g * 0.8, 0.0, 1.0); gl_FragColor = vec4(k, clamp(pow(max(x,0.0),2.0),0.0,1.0), 0.0, 1.0); return; }
+
+    /* hydrogen in the band: rare and red, blue at the heart */
+    float hn = fbm(q*9.0+61.0, 6);
+    float h2 = smoothstep(0.58, 0.76, hn) * exp(-bb*bb/(2.0*wid*wid*1.4)) * (0.4 + 1.2*r1);
+    c += mix(vec3(0.92,0.20,0.36), vec3(0.42,0.60,1.00), smoothstep(0.70,0.82,hn)) * h2 * 0.30 * sqrt(T);
+
+    /* the large nebulae, off the band */
+    for (int i = 0; i < 6; i++) {
+      vec3 off = d - uNb[i].xyz; float rad = uNb[i].w;
+      float rr = dot(off, off) / (rad*rad);
+      if (rr > 5.0) continue;
+      vec3 qn = d + w * 0.30;
+      float s = float(i) * 17.3;
+      float body = fbm(qn*(2.1/rad) + s, 7);
+      float rg = ridge(qn*(1.7/rad) + s + 7.0, 7);
+      float env = exp(-rr*1.25);
+      float dens = smoothstep(0.36, 0.80, body + (env-0.55)*0.42) * env;
+      float dark = smoothstep(0.55, 0.85, ridge(qn*(2.6/rad)+s+31.0, 6)) * env;
+      vec3 cc = mix(uCa[i].rgb, uCb[i].rgb, smoothstep(0.34, 0.66, fbm(qn*(1.2/rad)+s+3.0, 5)));
+      cc = mix(cc, vec3(0.92,0.94,1.0), smoothstep(0.62,0.95,rg)*env*0.35);
+      c += cc * dens * (0.22 + 1.25*rg*rg) * uCa[i].w * 0.34 * (1.0 - 0.72*dark);
+    }
+
+    /* empty sky is not quite black */
+    c += vec3(0.0060, 0.0085, 0.0190) * (0.5 + fbm(d*1.6+90.0, 4));
+
+    vec2 px = floor(vUv2 * uSize);
+    c = c / (1.0 + max(max(c.r,c.g),c.b) * 0.55);
+    c += (h31(vec3(px, 3.0)) - 0.5) / 255.0;
+    gl_FragColor = vec4(max(c, 0.0), 1.0);
+  }`;
+
+  let rt = null, dome = null, stars = null, starMat = null;
+  const SIZE = Math.min(1024, renderer.capabilities.maxCubemapSize || 1024);
+  /* Painted once into a cube map, a face a frame, so opening the view never
+     waits for it and a drawn frame costs one texture read. Called again only
+     when the GPU context was lost and took the picture with it. */
+  let bakeStep = null, baked = 0;
+  SKY2.bake = function bake() {
+    if (rt) rt.dispose();
+    baked = 0;
+    rt = new THREE.WebGLCubeRenderTarget(SIZE, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType,
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false });
+    if (dome) dome.material.uniforms.uSky.value = rt.texture;
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uN3: { value: noise3() }, uFace: { value: 0 }, uMode: { value: 1 }, uSize: { value: SIZE }, uN: { value: GN }, uX: { value: GX }, uY: { value: GY },
+        uNb: { value: NEB.map(n => { const g = gal(n[0], n[1]); return new THREE.Vector4(g.x, g.y, g.z, n[2]); }) },
+        uCa: { value: NEB.map(n => new THREE.Vector4(...n[3], n[5])) },
+        uCb: { value: NEB.map(n => new THREE.Vector4(...n[4], 1)) } },
+      vertexShader: 'varying vec2 vUv2; void main(){ vUv2 = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: BAKE_F, depthTest: false, depthWrite: false });
+    const sc = new THREE.Scene(), cam = new THREE.Camera();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+    quad.frustumCulled = false; sc.add(quad);
+    let f = 0; const D = 128, dens = [], drt = new THREE.WebGLRenderTarget(D, D, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+    bakeStep = () => {
+      const old = renderer.getRenderTarget();
+      if (!stars) { /* a small density map first, so the stars fall where the clouds are and thin out in the rifts */
+        for (let k = 0; k < 6; k++) { m.uniforms.uFace.value = k; renderer.setRenderTarget(drt); renderer.render(sc, cam);
+          const px = new Uint8Array(D*D*4); renderer.readRenderTargetPixels(drt, 0, 0, D, D, px); dens.push(px); }
+        renderer.setRenderTarget(old); drt.dispose(); m.uniforms.uMode.value = 0;
+        buildStars(dens, D); return;
+      }
+      m.uniforms.uMode.value = 0;
+      m.uniforms.uFace.value = f; renderer.setRenderTarget(rt, f); renderer.render(sc, cam); renderer.setRenderTarget(old);
+      if (++f === 6) { bakeStep = null; baked = performance.now(); m.uniforms.uN3.value.dispose(); m.dispose(); quad.geometry.dispose(); }
+    };
+  };
+
+  function buildDome() {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uSky: { value: rt.texture }, uGain: { value: 1 } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform samplerCube uSky; uniform float uGain; varying vec3 vD; void main(){ gl_FragColor = vec4(textureCube(uSky, vD).rgb * uGain, 1.0); }',
+      side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.AdditiveBlending });
+    dome = new THREE.Mesh(new THREE.SphereGeometry(SKY_R * 1.08, 32, 16), mat);
+    dome.frustumCulled = false; dome.renderOrder = -20; scene.add(dome);
+  }
+
+  /* sharp stars: crowded toward the plane, and bright ones very rare */
+  const FACE = [(x,y,v)=>v.set(1,-y,-x),(x,y,v)=>v.set(-1,-y,x),(x,y,v)=>v.set(x,1,y),(x,y,v)=>v.set(x,-1,-y),(x,y,v)=>v.set(x,-y,1),(x,y,v)=>v.set(-x,-y,-1)];
+  function buildStars(dens, D) {
+    const BAND = 34000, FREE = 9000, n = BAND + FREE;
+    const pos = new Float32Array(n*3), cl = new Float32Array(n*3), mg = new Float32Array(n);
+    const cdf = new Float32Array(6*D*D); let sum = 0;
+    for (let k = 0, i = 0; k < 6; k++) for (let j = 0; j < D*D; j++, i++) {
+      const x = ((j % D) + .5) / D * 2 - 1, y = (((j / D) | 0) + .5) / D * 2 - 1;
+      sum += Math.pow(dens[k][j*4] / 255, 1.25) / Math.pow(1 + x*x + y*y, 1.5); cdf[i] = sum; }
+    const c = new THREE.Color(), v = new THREE.Vector3(), old = new THREE.Color(1, .82, .64);
+    for (let i = 0; i < n; i++) {
+      let m = Math.log(1 + Math.random() * 2999) / Math.log(3000), lerpOld = 0;
+      if (i < BAND) {
+        const r = Math.random() * sum; let lo = 0, hi = cdf.length - 1;
+        while (lo < hi) { const q = (lo + hi) >> 1; if (cdf[q] < r) lo = q + 1; else hi = q; }
+        const k = (lo / (D*D)) | 0, j = lo - k*D*D;
+        FACE[k](((j % D) + Math.random()) / D * 2 - 1, (((j / D) | 0) + Math.random()) / D * 2 - 1, v).normalize();
+        m = 0.42 + m * 0.52; lerpOld = dens[k][j*4+1] / 255 * .7;
+      } else {
+        const th = Math.random() * TAU, z = 2 * Math.random() - 1, q = Math.sqrt(1 - z*z);
+        v.set(q * Math.cos(th), z, q * Math.sin(th));
+      }
+      v.multiplyScalar(SKY_R * 0.8); v.toArray(pos, i*3); mg[i] = m;
+      starColor(starTemp(), c); c.lerp(_whiteStar, 0.25).lerp(old, lerpOld).toArray(cl, i*3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aColor', new THREE.BufferAttribute(cl, 3));
+    g.setAttribute('aMag', new THREE.BufferAttribute(mg, 1));
+    starMat = skyStarMat.clone();
+    stars = new THREE.Points(g, starMat);
+    stars.frustumCulled = false; stars.renderOrder = -10;
+    stars.onBeforeRender = r => { starMat.uniforms.uPR.value = r.getPixelRatio(); };
+    scene.add(stars);
+  }
+
+  /* ---- the corona ---- one card facing the eye, in place of three shells
+     whose polygon edges showed up close */
+  let cor = null;
+  function buildCorona() {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uK: { value: 1 } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: SUN_NOISE + `
+        uniform float uT; uniform float uK; varying vec2 vP;
+        void main(){
+          float r = length(vP) * 7.0; if (r < 0.97 || r > 6.95) discard;
+          vec2 a = vP / max(length(vP), 1e-4);
+          float s1 = fbm(vec3(a * 2.1, r * 0.22 - uT * 0.020));
+          float s2 = fbm(vec3(a * 6.5 + 9.0, r * 0.55 - uT * 0.045));
+          float str = 0.30 + 1.35 * smoothstep(0.30, 0.72, s1) * (0.55 + 0.9 * s2);
+          float g = 0.62 * pow(r, -5.5) + 0.26 * pow(r, -2.1) * mix(1.0, str, smoothstep(1.0, 1.7, r));
+          /* prominences on the limb: rare and hot */
+          float h = r - 1.0;
+          float fl = fbm(vec3(a * 5.2, h * 5.0 - uT * 0.05) + 3.0);
+          float pr = smoothstep(0.56, 0.70, fl) * exp(-h * 9.0) * smoothstep(0.42, 0.60, fbm(vec3(a * 1.7, 5.0 + uT * 0.004)));
+          g *= 1.0 - smoothstep(4.2, 6.9, r);
+          vec3 c = mix(vec3(1.0, 0.66, 0.34), vec3(1.0, 0.86, 0.70), smoothstep(1.0, 3.0, r)) * g + vec3(1.0, 0.36, 0.14) * pr * 0.9;
+          gl_FragColor = vec4(c * uK, 1.0);
+        }`,
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false });
+    cor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); cor.renderOrder = 2; cor.frustumCulled = false; scene.add(cor);
+  }
+
+  /* ---- every frame ---- after the engine has settled the scene, before it
+     is drawn. STARFIELD still drives the sky, off included, and SKY VEIL is
+     still its own knob; what is put away is the older sky underneath. */
+  SKY2.frame = function (t) {
+    for (const o of [deepSkyObj, milkyObj, nebulaObj, dustObj, starFieldObj]) if (o) o.visible = false;
+    const sky = SET.str > 0.001;
+    if (sky && bakeStep) bakeStep();
+    dome.visible = sky;
+    if (stars) stars.visible = sky;
+    if (sky && stars) {
+      dome.position.copy(camera.position);
+      stars.position.copy(camera.position);
+      const k = SET.str / 0.6;             // the knob's default is the picture's own level
+      dome.material.uniforms.uGain.value = Math.min(1.7, Math.pow(k, 0.8)) * SKY2.sky *
+        (baked ? Math.min(1, (performance.now() - baked) / 1600) : 0);
+      const u = starMat.uniforms;
+      u.uBright.value = 0.62 + 0.38 * Math.min(1.6, k); u.uLimit.value = Math.min(1.05, 0.80 + 0.16 * k); u.uGlare.value = 0.9;
+      if (sunObj && N) u.uSunDir.value.copy(sunObj.position).applyMatrix4(camera.matrixWorldInverse).normalize();
+      else u.uSunDir.value.set(0, 0, 1);
+    }
+    const sunOn = !!(sunObj && N && !mindOpen && sunObj.visible);
+    /* the disc as it is drawn now: SUN SIZE and the formation both scale it */
+    const S0 = sunOn ? Math.max(1e-3, sunObj.userData.R * sunObj.scale.x) : 1;
+    const sd = sunOn ? camera.position.distanceTo(sunObj.position) : 1e9, nearSun = clamp(1 - (sd / S0 - 14) / 40, 0, 1);
+    SKY2.uNear.value = nearSun;
+    cor.visible = sunOn;
+    if (sunObj) { const p = sunObj.userData; p.rim.visible = p.pro.visible = p.halo.visible = !sunOn; }
+    if (sunOn) {
+      cor.position.copy(sunObj.position); cor.up.copy(camera.up); cor.lookAt(camera.position);
+      cor.scale.setScalar(S0 * 14 / Math.sqrt(Math.max(.2, 1 - (S0 / sd) * (S0 / sd))));
+      cor.material.uniforms.uT.value = t * 0.001;
+      cor.material.uniforms.uK.value = 0.95 * Math.exp(-Math.pow((scene.fog ? scene.fog.density : 0) * sd * .6, 2));
+    }
+    /* the even spokes go, the glare comes down, the corona carries the star */
+    if (coronaRay) coronaRay.visible = false;
+    if (coronaObj) coronaObj.material.opacity *= 0.55 * (1 - nearSun);
+    if (glareObj) glareObj.material.opacity *= 0.30;
+    if (zodiac) zodiac.material.uniforms.uAmt.value *= .25;
+    if (nodeGlow) nodeGlow.material.uniforms.uBright.value =
+      SKY2.close >= 0 && rig.follow === SKY2.close && rig.dist < RAD[SKY2.close] * 22 ? .35 : 1;
+    /* Up against a planet its orbit trail is a band across the frame, so it
+       steps back, and the night side is let go dark. */
+    const r0 = rig.follow >= 0 && rig.follow < N ? rig.dist / RAD[rig.follow] : 999, far = clamp((r0 - 12) / 60, 0, 1);
+    if (trailMesh) trailMesh.material.uniforms.uOpacity.value = 1.45 * far * .8;
+    rimLight.intensity = RIM0 * (.25 + .75 * far);
+    /* the folder stars as lights rather than as brown balls */
+    if (starSurfMat) starSurfMat.uniforms.uBright.value = clamp(SET.briSys * 4.2, 0, 2.2);
+  };
+  const RIM0 = rimLight.intensity;
+
+  /* ---- names ---- lighter and smaller, with no glow behind them */
+  SKY2.label = function (text, wide, face) {
+    const fs = 44, pad = 16, c = document.createElement('canvas'), x = c.getContext('2d');
+    const font = (wide ? '500 ' : '400 ') + fs + 'px ' + face;
+    const tr = wide && 'letterSpacing' in x ? '7px' : '';
+    x.font = font; if (tr) x.letterSpacing = tr;
+    c.width = Math.ceil(x.measureText(text).width) + pad * 2; c.height = 76;
+    x.font = font; if (tr) x.letterSpacing = tr;
+    x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.strokeStyle = 'rgba(2,5,12,.55)'; x.lineWidth = 5; x.strokeText(text, pad, 38);
+    x.fillStyle = wide ? '#e9eefb' : '#c9d4ea'; x.fillText(text, pad, 38);
+    return c;
+  };
+  /* ---- the opening shot ----
+     Beside a planet, with the sun behind it and to one side. Every linked
+     note is tried with the sun on its left and on its right, and scored: lit
+     from the side by its own star, ringed and tilted if it can be, a gas
+     giant if there is one, and the galactic centre in the background. */
+  function pick() {
+    let best = null; const v = new THREE.Vector3(), L = new THREE.Vector3(), ax = new THREE.Vector3(), q = new THREE.Quaternion();
+    for (let i = 0; i < N; i++) {
+      if (i === coreIdx || !orb[i] || orb[i].kind !== 'wiki' || nodes[i].inb < 2) continue;
+      const x = P[i*3], y = P[i*3+1], z = P[i*3+2], flat = Math.hypot(x, z); if (flat < 60) continue;
+      const ringed = ringIdx.indexOf(i) >= 0, gas = worldCls && OBLATE[worldCls[i]] > .03;
+      for (const sg of [1, -1]) for (const dy of [-.19, -.08, .10]) {
+        const th = Math.atan2(x, z) + sg * .52, ph = clamp(Math.PI / 2 + Math.atan2(-y, flat) + dy, .3, Math.PI - .3);
+        v.set(-Math.sin(ph) * Math.sin(th), -Math.cos(ph), -Math.sin(ph) * Math.cos(th));
+        L.set(bStar[i*4] - x, bStar[i*4+1] - y, bStar[i*4+2] - z).normalize();
+        bodyRot(i, q); ax.set(0, 1, 0).applyQuaternion(q);
+        const lit = L.dot(v), tilt = Math.abs(ax.dot(v));
+        const s = (ringed ? 1.3 : 0) + (gas ? .7 : 0) + 1.5 * Math.exp(-Math.pow((lit - .12) / .38, 2)) + (ringed ? .9 * Math.exp(-Math.pow((tilt - .32) / .16, 2)) : 0) + .9 * v.dot(GX);
+        if (!best || s > best.s) best = { s, i, th, ph, lit, tilt, ringed, gas };
+      }
+    }
+    return best;
+  }
+  /* cut: arrive there, easing in from a little further out, rather than fly
+     across from wherever the camera is. False when no note is fit to stand
+     beside, and the caller keeps the framing it had. */
+  SKY2.open = function (cut) {
+    if (!N || !world) return false;
+    const c = pick(); if (!c) return false;
+    const i = c.i;
+    if (selected >= 0) select(-1);
+    rig.follow = SKY2.close = i;
+    rig.tgtD.set(P[i*3], P[i*3+1], P[i*3+2]);
+    rig.thD = cut ? c.th : c.th + Math.round((rig.th - c.th) / TAU) * TAU;
+    rig.phD = c.ph; rig.distD = RAD[i] * 6.2; rig.thV = rig.phV = 0; rig.rollD = 0;
+    if (cut) { rig.tgt.copy(rig.tgtD); rig.th = rig.thD - 0.16; rig.ph = rig.phD - 0.05; rig.dist = rig.distD * 2.6; }
+    nudge();
+    return true;
+  };
+  SKY2.dispose = function () {
+    if (rt) rt.dispose();
+    for (const o of [dome, stars, cor]) if (o) { o.geometry.dispose(); o.material.dispose(); }
+  };
+
+  SKY2.bake(); buildDome(); buildCorona();
+})();
+
 /* =============================================================== START
    Boot straight into empty space. A viewer with a vault baked in is not a
    viewer, so the first cosmos only appears when a folder does.           */
@@ -19209,6 +19630,7 @@ window.vaultOrrery = {
     RUN.host = false; runPause();
     [BLOOM.rt, BLOOM.a, BLOOM.b].forEach(r => { if (r) { try { r.dispose(); } catch(e){} } });
     BLOOM.rt = BLOOM.a = BLOOM.b = null; BLOOM.ok = false;
+    if (SKY2.on) SKY2.dispose();
     if (AUD.ctx) { try { AUD.ctx.close(); } catch(e){} AUD.ctx = null; }
     try { renderer.dispose(); } catch(e){}
   }

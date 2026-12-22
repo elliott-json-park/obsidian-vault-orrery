@@ -21,6 +21,20 @@ opens up when that point is dim — over about a second, the way an iris does.
 It can only lift: with a source in frame the gain is one and the picture is
 the byte-for-byte one it was.
 
+**The full view's sky is painted once.** When the view opens, a shader paints
+the band, its dust lanes, the hydrogen in it and six large nebulae into a cube
+map, a face a frame, and from then on the whole sky costs one texture read a
+pixel. A small density map is painted first and the stars are scattered by it,
+so they crowd where the clouds are and thin out in the rifts. The two sections
+below describe the older sky, which the sidebar's mini orrery still draws, and
+which the full view falls back to where WebGL2 is missing. The sky is scenery.
+Everything in front of it is still measured from the vault.
+
+**The sun is a plasma up close and a disc from far off.** Its corona is one
+card facing the eye, in place of three nested shells whose polygon edges
+showed. **Links rest** at about a quarter of LINK GLOW until you point at or
+pick a note at one of their ends.
+
 **The nebula is a volume, not a sheet.** Each of the sixteen clouds is one
 quad, and the quad's shader marches a ray through the ellipsoid the cloud
 occupies — eight steps, a tileable noise texture read twice a step — and

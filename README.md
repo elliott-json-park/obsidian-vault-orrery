@@ -137,8 +137,10 @@ send it back. The inspector appears when you select a note.
 - **Sound** — `U` — every note has a pitch; off until you ask. The sound
   tab has five moods to try with one press, a live trace, and a **music
   box** that lets the orbits play the vault's notes as they go round.
-- **A real night sky** — STARFIELD brings the stars up first, then the Milky
-  Way and the gas, like walking away from town lights.
+- **A painted sky** — a Milky Way with dust lanes, coloured nebulae and forty
+  thousand stars behind your notes, and a sun that boils when you fly up to
+  it. The view opens beside one of your most linked planets; `R` pulls back to
+  the whole vault. STARFIELD sets how bright the sky is, down to none.
 - **한국어 · English · 日本語 · 中文**, switchable without reloading.
 
 ![Mind map of a vault's index note: the note at the centre with its twenty-four neighbours laid out in a ring, and the reading rail on the right with its excerpt and outbound links](docs/screenshots/mind-map.jpg)
@@ -187,7 +189,7 @@ were, and no loading curtain over a view you are using.
 | `L` | cycle the link layer — ALL · WIKI · SOURCE · BRIDGE · OFF |
 | `X` | the reference plane on the layout's own plane |
 | `U` | ambient sound |
-| `R` · `H` | reset view · hide HUD |
+| `R` · `H` | whole vault, and again for the opening planet · hide HUD |
 | `?` | the guide — every key above with a line on what it does |
 | drag / wheel | orbit · zoom toward the cursor |
 | right-drag · shift-drag | pan · move a node |

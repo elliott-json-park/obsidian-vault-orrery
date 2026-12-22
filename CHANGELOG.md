@@ -4,6 +4,14 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.10.0
+
+- **A new sky.** The full view now has a Milky Way with dust lanes, large coloured nebulae, and forty thousand sharp stars that follow the shape of the clouds. It is painted once when the view opens, so it costs little while you fly. STARFIELD still sets its brightness, and OFF is still a black sky.
+- **A new sun.** Fly up to it and its surface boils; from far away it settles to a bright disc with a soft corona. The hard edges its glow used to show up close are gone.
+- **The view opens beside a planet.** Instead of the whole vault from far away, you start next to one of your linked notes, a ringed one if there is one, with the sun behind it. Press `R` to pull back to the whole vault, and `R` again to return to that planet. The first-flight card has a line for this.
+- **Quieter links and names.** Links rest dimmer until you point at or pick a note at one of their ends. Names are thinner and have no glow, and folder names stay readable however far out you are.
+- The sidebar's mini orrery and the floating orrery look the same as before. Your settings are kept.
+
 ## 2.9.2
 
 - **When the view can't start, it now says why.** It used to show only "could not start, see the developer console", and the reason was hidden in the console. The view now shows the reason itself, and when your computer couldn't open a 3D (WebGL) view, which is the usual cause, it tells you to turn on hardware acceleration under Settings → Appearance → Advanced and restart Obsidian. Thanks to the Reddit commenter who reported it.

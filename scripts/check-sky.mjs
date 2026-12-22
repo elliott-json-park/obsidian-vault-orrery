@@ -72,4 +72,21 @@ ok('the dome and the dust stay under theirs', top.dome <= 0.7 && top.dust <= 0.6
 ok('at the shipped value the stars are out and most of the field is shown',
    skyGains(0.6).stars > 0.7 && skyGains(0.6).limit > 0.7);
 
+/* ---- the painted sky (2.10.0) ----
+   It lives in the full view only, and what can go wrong with it goes wrong
+   quietly: a mini that starts painting, a knob left driving a layer that is
+   no longer drawn, a corona standing off its own sun. */
+ok('the mini and the floating orrery do not paint a sky',
+   /const SKY2 = \{ on: !MINI\.on && renderer\.capabilities\.isWebGL2/.test(src));
+const painted = grab('SKY2.frame = function');
+ok('SKY VEIL is still its own knob: the painted sky does not hide it', !/veilObj/.test(painted));
+ok('STARFIELD at zero draws no painted sky',
+   /const sky = SET\.str > 0\.001/.test(painted) && /dome\.visible = sky/.test(painted));
+ok('the corona is sized from the disc as drawn', /sunObj\.userData\.R \* sunObj\.scale\.x/.test(painted));
+ok('the sky is painted again when the GPU context comes back',
+   /webglcontextrestored[\s\S]{0,500}SKY2\.bake\(\)/.test(src));
+const swap = grab('function swapVault(');
+ok('a quiet reload keeps the view, a first vault gets the opening shot',
+   /if \(keep && had\)/.test(swap) && /SKY2\.open\(true\)/.test(swap));
+
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
