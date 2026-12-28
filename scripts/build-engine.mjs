@@ -408,6 +408,8 @@ const GLOBALS = new Set([
   'JSON','Map','Math','Number','Object','Promise','RegExp','Set','String',
   /* the floating orrery's record of which materials it has converted */
   'WeakSet',
+  /* the floating skins' SVG filters, parsed rather than set as innerHTML */
+  'DOMParser',
   'THREE','Uint8Array','Uint16Array','Uint32Array',
   'cancelAnimationFrame','clearInterval','clearTimeout','decodeURIComponent',
   'isFinite','parseInt','performance',
