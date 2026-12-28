@@ -20244,6 +20244,7 @@ $('keyshelp').onclick = e => {
    The background stays clear: a skin adds things, never a backdrop. */
 const SKIN = { key: 'base', light: !!(typeof VO_BOOT !== 'undefined' && VO_BOOT && VO_BOOT.light), g: null, dom: [], step: [], after: null,
   at: 0, n: 0, due: 0,
+  svg: s => document.importNode(new DOMParser().parseFromString(s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml').documentElement, true),
   put(e) { e.classList.add('vo-skin'); canvas.parentNode.insertBefore(e, canvas.nextSibling); SKIN.dom.push(e); } };
 if (FLOAT.on && renderer.capabilities.isWebGL2) (function skins() {
   const radius = k => rig.distD * Math.tan(camera.fov * Math.PI / 360) * k;
@@ -20252,7 +20253,7 @@ if (FLOAT.on && renderer.capabilities.isWebGL2) (function skins() {
   const WEAR = {
     holo() {
       const R = radius(.74), g = new THREE.Group(), u = { value: 0 }; g.position.y = R * .10;
-      const hd = document.createElement('div'); hd.innerHTML = '<svg width="0" height="0" style="position:absolute"><filter id="vo-holo" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values=".10 .14 .06 0 -.02 .22 .46 .20 0 .02 .30 .55 .25 0 .10 0 0 0 1.25 -.02"/></filter></svg>'; SKIN.put(hd);
+      const hd = document.createElement('div'); hd.append(SKIN.svg('<svg width="0" height="0" style="position:absolute"><filter id="vo-holo" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values=".10 .14 .06 0 -.02 .22 .46 .20 0 .02 .30 .55 .25 0 .10 0 0 0 1.25 -.02"/></filter></svg>')); SKIN.put(hd);
       const cage = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 40), sh({ side: THREE.DoubleSide, uniforms: { uT: u }, vertexShader: VN, fragmentShader: `uniform float uT; varying vec3 vN, vE, vO; varying vec2 vU;
         float ln(float x, float n){ float f = abs(fract(x*n) - .5); return 1. - smoothstep(0., fwidth(x*n)*1.3, .5 - f); }
         void main(){ float y = vU.y, g = max(ln(vU.x + uT*.012, 24.), ln(y, 12.)); float s = fract(uT/3.4), sc = abs(s*2. - 1.), d = y - sc; float sweep = exp(-d*d*2600.)*1.5 + exp(-abs(d)*9.)*.35; float f = 1. - abs(dot(normalize(vN), normalize(vE)));
@@ -20269,7 +20270,7 @@ if (FLOAT.on && renderer.capabilities.isWebGL2) (function skins() {
     },
     ink() {
       const light = SKIN.light, col = light ? [.10, .13, .24] : [.93, .88, .76], R = radius(.80);
-      const d = document.createElement('div'); d.innerHTML = `<svg width="0" height="0" style="position:absolute"><filter id="vo-pen" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 ${col[0]} 0 0 0 0 ${col[1]} 0 0 0 0 ${col[2]} 0 0 0 2.7 -.24" result="k"/><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="k" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`; SKIN.put(d);
+      const d = document.createElement('div'); d.append(SKIN.svg(`<svg width="0" height="0" style="position:absolute"><filter id="vo-pen" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 ${col[0]} 0 0 0 0 ${col[1]} 0 0 0 0 ${col[2]} 0 0 0 2.7 -.24" result="k"/><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="k" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`)); SKIN.put(d);
       const tb = d.querySelector('feTurbulence'); let last = -1; const g = new THREE.Group(), L = [], mat = () => new THREE.LineBasicMaterial({ color: 0xffffff, fog: false });
       const circ = (r, n, y) => { const p = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; p.push(new THREE.Vector3(Math.cos(a) * r, y || 0, Math.sin(a) * r)); } const o = new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), mat()); o.userData.n = n + 1; L.push(o); return o; };
       const G1 = new THREE.Group(), G2 = new THREE.Group(); G1.add(circ(R, 240), circ(R * 1.035, 240), circ(R * 1.10, 240));
