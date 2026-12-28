@@ -1,3 +1,4 @@
+import { LOOK_PICS } from './look-pics';
 import { BasesView, TFile } from 'obsidian';
 import type { QueryController } from 'obsidian';
 import type { OrreryApi } from './engine.generated.js';
@@ -57,7 +58,7 @@ export function registerOrreryBasesView(plugin: VaultOrreryPlugin): boolean {
       const root = host.createDiv({ cls: 'vo-root' });
       this.root = root;
       try {
-        this.api = mountEngine(root, plugin.engineStore(), false);
+        this.api = mountEngine(root, plugin.engineStore(), { unlocked: plugin.isSupporter() });
       } catch (e) {
         console.error('Vault Orrery: engine failed to start in a Base', e);
         showStartError(host, e);
@@ -69,6 +70,8 @@ export function registerOrreryBasesView(plugin: VaultOrreryPlugin): boolean {
         open: (path, opts) => { void openNoteFrom(plugin.app, null, path, opts); },
         hover: (path, event, el) => hoverNote(plugin.app, this, path, event, el),
         icon: hostIcon,
+        support: () => plugin.openSupport(),
+        pics: LOOK_PICS.map(p => p.src),
       });
       plugin.applySettingsTo(this.api);
       /* Bases gives the container no box until it is laid out, and a Base

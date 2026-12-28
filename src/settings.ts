@@ -47,6 +47,10 @@ export interface OrrerySettings {
   floatPaused: boolean;
   /** No grip or resize corner, so it cannot be moved by accident. */
   floatLocked: boolean;
+  /** What the float wears. Kept as chosen, and worn once supporterAt is set. */
+  floatSkin: import('./engine.generated.js').OrrerySkin;
+  /** When a supporter's code was entered, in epoch milliseconds. 0: not yet. */
+  supporterAt: number;
   /** The engine's own preferences — panel sizes, radar size, its language
       chip. The standalone page keeps these in localStorage; inside a plugin
       they belong in the plugin's data file, so they live in the vault and
@@ -83,6 +87,8 @@ export const DEFAULT_SETTINGS: OrrerySettings = {
   floatOpacity: 1,
   floatPaused: false,
   floatLocked: false,
+  floatSkin: 'base',
+  supporterAt: 0,
   engineStore: {},
 };
 
@@ -263,6 +269,21 @@ export class OrrerySettingTab extends PluginSettingTab {
       },
       {
         type: 'group',
+        heading: 'Support',
+        items: [
+          {
+            name: 'Supporter looks',
+            desc: 'Every feature is free. As a thank-you, supporters get a code that opens ' +
+                  'nine more skies and nine more suns (LOOK in the control deck) and six skins ' +
+                  'for the floating orrery (its right-click panel). You can try each of them ' +
+                  'there without a code. Choose this to enter a code or open the support page.',
+            aliases: ['donate', 'code', 'theme', 'skin', 'sky', 'sun', 'Buy Me a Coffee', '후원'],
+            action: () => this.plugin.openSupport(),
+          },
+        ],
+      },
+      {
+        type: 'group',
         heading: 'Privacy',
         items: [
           {
@@ -378,6 +399,11 @@ export class OrrerySettingTab extends PluginSettingTab {
     const setting = new Setting(host).setName(def.name);
     if (typeof def.desc === 'string') setting.setDesc(def.desc);
 
+    if (def.action) {
+      const run = def.action;
+      setting.addButton(b => b.setButtonText('Open').onClick(() => run(setting.settingEl, 0)));
+      return;
+    }
     const control = def.control;
     if (!control) return;
 

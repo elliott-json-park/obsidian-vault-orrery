@@ -167,7 +167,7 @@ const mkApp = vault => ({
 
   const seen = {};
   const fake = { setLang: v => seen.lang = v, setMaxNodes: v => seen.max = v, setIgnoreFilters: v => seen.ig = v,
-                 setLooseInFolder: v => seen.loose = v };
+                 setLooseInFolder: v => seen.loose = v, setUnlocked: v => seen.open = v };
   /* An earlier check above put a language in the engine store. "Match
      Obsidian" defers to that, so clear it first: this case is the one where
      nobody has chosen inside the view. */
@@ -189,7 +189,7 @@ const mkApp = vault => ({
   const pl = new P(mkApp({ getConfig: () => [] }), { dir: 'x' });
   await pl.onload();
   pl.settings.engineStore['orrery2.lang'] = 'ja';
-  pl.applySettingsTo({ setLang: v => held.lang = v, setMaxNodes() {}, setLooseInFolder() {}, setIgnoreFilters() {} });
+  pl.applySettingsTo({ setLang: v => held.lang = v, setMaxNodes() {}, setLooseInFolder() {}, setUnlocked() {}, setIgnoreFilters() {} });
   ok(held.lang === undefined,
      'auto does not overwrite a language chosen in the view -> ' + held.lang);
   ok(Array.isArray(seen.ig) && seen.ig.includes('journal') && seen.ig.includes('/^\d{4}-/'),
@@ -215,20 +215,37 @@ const mkApp = vault => ({
   const p2 = new P(mkApp({}), { dir: 'x' });
   await p2.onload();
   const s2 = {};
-  p2.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setIgnoreFilters: v => s2.ig = v });
+  p2.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setUnlocked() {}, setIgnoreFilters: v => s2.ig = v });
   ok(Array.isArray(s2.ig) && s2.ig.length === 0, 'degrades quietly when getConfig is missing');
 
   const p3 = new P(mkApp({ getConfig: () => 'not-an-array' }), { dir: 'x' });
   await p3.onload();
   const s3 = {};
-  p3.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setIgnoreFilters: v => s3.ig = v });
+  p3.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setUnlocked() {}, setIgnoreFilters: v => s3.ig = v });
   ok(Array.isArray(s3.ig), 'survives an unexpected getConfig shape');
 
   const p4 = new P(mkApp({ getConfig: () => { throw new Error('boom'); } }), { dir: 'x' });
   await p4.onload();
   const s4 = {};
-  p4.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setIgnoreFilters: v => s4.ig = v });
+  p4.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setUnlocked() {}, setIgnoreFilters: v => s4.ig = v });
   ok(Array.isArray(s4.ig), 'survives getConfig throwing');
+
+  /* The supporters' looks: closed until a code is entered, and the code is
+     checked against a fingerprint. A made-up code stands in here; the real
+     one is not in the repository and must not be. */
+  const { codeOk } = require(path.resolve(__dirname, '..', 'main.js')).__test;
+  const print = require('crypto').createHash('sha256').update('TESTCODE1').digest('hex');
+  ok(await codeOk(' test-code 1 ', [print]), 'a code is read whatever its case, spaces and dashes');
+  ok(!(await codeOk('TESTCODE1')) && !(await codeOk('')) && !(await codeOk('testcode2', [print])), 'a wrong or empty code is refused');
+  const p5 = new P(mkApp({}), { dir: 'x' });
+  p5._data = { supporterAt: 'yes', floatSkin: 'constructor' };
+  await p5.onload();
+  ok(!p5.isSupporter() && p5.settings.floatSkin === 'base', 'a hand-edited data file opens nothing and names no skin');
+  const p6 = new P(mkApp({}), { dir: 'x' }), s6 = {};
+  p6._data = { supporterAt: 1790000000000, floatSkin: 'jelly' };
+  await p6.onload();
+  p6.applySettingsTo({ setLang() {}, setMaxNodes() {}, setLooseInFolder() {}, setIgnoreFilters() {}, setUnlocked: v => s6.open = v });
+  ok(s6.open === true && p6.settings.floatSkin === 'jelly', 'a supporter stays one across restarts');
 
   p.onunload();
   ok(true, 'unload runs clean');

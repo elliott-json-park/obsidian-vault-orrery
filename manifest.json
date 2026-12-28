@@ -1,11 +1,11 @@
 {
   "id": "vault-orrery",
   "name": "Vault Orrery",
-  "version": "2.10.0",
+  "version": "2.11.0",
   "minAppVersion": "1.10.0",
   "description": "A 3D graph view that draws your vault as a galaxy: every folder is a solar system, with its notes in orbit. Replay how your vault grew, map any note's links, and fly it all offline.",
   "author": "Elliott Park",
   "authorUrl": "https://github.com/elliott-json-park",
-  "fundingUrl": "https://github.com/sponsors/elliott-json-park",
+  "fundingUrl": "https://buymeacoffee.com/elliottpark",
   "isDesktopOnly": true
 }

@@ -4,6 +4,15 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.11.0
+
+- **Nine skies, nine suns and six skins for the floating orrery**, as a thank-you to supporters. A spiral galaxy, the pillars of creation, a black hole that bends the sky behind it, a binary star, a total eclipse and more, under ADVANCED → LOOK. Press one to see it on your own vault for 20 seconds without a code. Everything that was free stays free, and a Vault Pet supporter code works here too.
+- **The sun's controls work on every sun.** SUN GLOW, SUN SIZE, ZODIACAL LIGHT, SUN HALO and SUN RAYS change what is particular to each one, and the line under the controls says how.
+- **RING GLOW** sets how bright the rings of ringed planets are.
+- **Links are easier to see.** LINK GLOW now rests at 1.30 in the full view, up from 0.30. If you had set your own value, it is kept. The mini and floating orreries look as before.
+- **Clouds no longer show through planets.** The painted sky was drawn over whatever stood in front of it.
+- The support link now opens a page that works.
+
 ## 2.10.0
 
 - **A new sky.** The full view now has a Milky Way with dust lanes, large coloured nebulae, and forty thousand sharp stars that follow the shape of the clouds. It is painted once when the view opens, so it costs little while you fly. STARFIELD still sets its brightness, and OFF is still a black sky.
