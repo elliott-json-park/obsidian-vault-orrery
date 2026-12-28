@@ -4659,6 +4659,8 @@ renderer.outputEncoding = THREE.sRGBEncoding;
 const SKY2 = { on: !MINI.on && renderer.capabilities.isWebGL2, sky: .85, link: .26, close: -1,
                uOn: { value: 0 }, uNear: { value: 1 }, uN3: { value: null }, uFx: { value: 1 },
                /* what the deck gives the looks; see LOOK_GL */
+               /* where the black hole is and how far it bends the sky, for the rings */
+               hole: { value: new THREE.Vector4() }, holeFar: { value: 0 },
                k: { kG: { value: 1 }, kH: { value: 1 }, kY: { value: 1 }, kD: { value: 1 } } };
 SKY2.uOn.value = SKY2.on ? 1 : 0;
 /* three zeroes its counters at the top of every render() call, which was fine
@@ -10156,6 +10158,7 @@ if (ringIdx.length) {
   ringMat.color.setScalar(SET.briRg);
   ringMat.customProgramCacheKey = () => 'vo-ring-shadow';
   ringMat.onBeforeCompile = sh => {
+    sh.uniforms.uHole = SKY2.hole; sh.uniforms.uHoleFar = SKY2.holeFar;
     sh.vertexShader = 'attribute vec4 aRing;\n' +
       'varying vec3 vRP; varying vec3 vRC; varying vec3 vRS; varying float vRR;\n' +
       sh.vertexShader;
@@ -10165,7 +10168,7 @@ if (ringIdx.length) {
       '  vRC = (modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n' +
       '  vRS = (viewMatrix * modelMatrix * vec4(aRing.xyz, 1.0)).xyz;\n' +
       '  vRR = aRing.w;');
-    sh.fragmentShader = 'varying vec3 vRP; varying vec3 vRC; varying vec3 vRS; varying float vRR;\n' +
+    sh.fragmentShader = 'varying vec3 vRP; varying vec3 vRC; varying vec3 vRS; varying float vRR;\nuniform vec4 uHole; uniform float uHoleFar;\n' +
       sh.fragmentShader;
     sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
       '  {\n' +
@@ -10185,6 +10188,21 @@ if (ringIdx.length) {
       '    diffuseColor.a *= sh;\n' +
       '  }\n' +
       '#include <output_fragment>');
+  };
+  /* Rings leave no depth behind, so the black hole cannot tell that one is in
+     front of it. They are drawn after it instead, and whatever part of a ring
+     really is behind gives way to the bent sky here. */
+  const ringShade = ringMat.onBeforeCompile, RING_OUT = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+  ringMat.onBeforeCompile = sh => {
+    ringShade(sh);
+    if (!sh.fragmentShader.includes(RING_OUT)) console.warn('[orrery] ring shader: output line not found');
+    sh.fragmentShader = sh.fragmentShader.replace(RING_OUT,
+      '  if (uHole.w > 0.0) {\n' +
+      '    vec3 hc = (viewMatrix * vec4(uHole.xyz, 1.0)).xyz, hd = normalize(vRP);\n' +
+      '    float ht = dot(hc, hd), hb = length(hc - hd * ht) / uHole.w;\n' +
+      '    float cover = 1.0 - smoothstep(mix(8.0, 2.5, uHoleFar), mix(12.0, 4.6, uHoleFar), hb);\n' +
+      '    diffuseColor.a *= 1.0 - cover * smoothstep(-0.5, 0.5, (length(vRP) - ht) / uHole.w);\n' +
+      '  }\n  ' + RING_OUT);
   };
   ringMesh = new THREE.InstancedMesh(ringGeo, ringMat, ringIdx.length);
   ringMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -20150,10 +20168,13 @@ $('keyshelp').onclick = e => {
         cu.uRs.value = rs * big; cu.uC.value.copy(sunObj.position); cu.uFar.value = clamp((16 - rs / px) / 11, 0, 1);
         cor.scale.multiplyScalar(big);
         cu.uTd.value = T * 0.001;
+        SKY2.hole.value.set(sunObj.position.x, sunObj.position.y, sunObj.position.z, rs * big); SKY2.holeFar.value = cu.uFar.value;
       } else cu.uT.value = (SU.sty ? T : t) * 0.001;
       cu.uBirth.value = born ? Math.min(1, (performance.now() - born) / 2600) : 1;
       cor.material.uniforms.uK.value = bh ? .95 : 0.95 * Math.exp(-Math.pow((scene.fog ? scene.fog.density : 0) * sd * .6, 2));
     }
+    if (!bh || !sunOn) SKY2.hole.value.w = 0;
+    if (ringMesh) ringMesh.renderOrder = SKY2.hole.value.w > 0 ? 2.5 : 0;
     if (bodyStep && sunObj) bodyStep(T * .001);
     /* the even spokes go, the glare comes down, the corona carries the star */
     if (coronaRay) coronaRay.visible = false;
