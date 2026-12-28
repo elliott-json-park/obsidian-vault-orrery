@@ -4,6 +4,10 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.10.1
+
+- The support link now opens a page that works. Nothing else changed.
+
 ## 2.10.0
 
 - **A new sky.** The full view now has a Milky Way with dust lanes, large coloured nebulae, and forty thousand sharp stars that follow the shape of the clouds. It is painted once when the view opens, so it costs little while you fly. STARFIELD still sets its brightness, and OFF is still a black sky.
