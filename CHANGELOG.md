@@ -4,6 +4,12 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.12.0
+
+- **Planets cast a shadow on their rings.** The part of a ring behind its planet now falls dark, so a ringed note reads as a solid thing with a star shining on it.
+- **Air and aurora.** The sunlit edge of a planet glows softly, and gas giants have a pale violet aurora round their poles, easiest to see on the dark side.
+- These were written long ago and never reached the screen. They are free, and show in the full view when you are close to a planet. The mini and floating orreries look as before.
+
 ## 2.11.1
 
 - **The black hole no longer cuts into the rings of a planet in front of it.** The dark sky it bends was drawn over any ring that crossed it, even one much closer to you.
