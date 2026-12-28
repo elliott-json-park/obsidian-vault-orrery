@@ -11,7 +11,7 @@
     "demo": "node scripts/build-demo.mjs",
     "dev": "npm run engine && node esbuild.config.mjs",
     "build": "npm run engine && tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "test": "npm run build && node scripts/check-no-remote.mjs && node scripts/check-ribbons.mjs && node scripts/check-orbit-carry.mjs && node scripts/check-moons.mjs && node scripts/check-sky.mjs && node scripts/check-legend.mjs && node scripts/check-folders.mjs && node scripts/check-camera.mjs && node scripts/check-start-error.mjs && node scripts/smoke.cjs",
+    "test": "npm run build && node scripts/check-no-remote.mjs && node scripts/check-ribbons.mjs && node scripts/check-orbit-carry.mjs && node scripts/check-moons.mjs && node scripts/check-sky.mjs && node scripts/check-shader-hooks.mjs && node scripts/check-legend.mjs && node scripts/check-folders.mjs && node scripts/check-camera.mjs && node scripts/check-start-error.mjs && node scripts/smoke.cjs",
     "check": "node scripts/check-no-remote.mjs"
   },
   "keywords": [
