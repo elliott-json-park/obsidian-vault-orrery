@@ -10,7 +10,7 @@
    ========================================================================= */
 import fs from 'node:fs';
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const src = read('../vault-orrery-v2.html'), three = read('../vendor/three.module.js');
+const src = read('../vault-orrery-v2.html'), three = read('../node_modules/three/build/three.module.js');
 
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok  ' : 'FAIL  ') + what); if (!cond) failed++; };
