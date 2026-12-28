@@ -88,7 +88,15 @@ export interface OrreryHostHooks {
   /** The sidebar mini and the floating orrery, switched from the deck's
       WIDGETS tab. Without it the tab is not drawn. */
   widgets?: OrreryWidgets;
+  /** Where a supporter's code is entered. Without it the deck's LOOK tab is
+      not drawn. */
+  support?(): void;
+  /** Photographs of the looks, as data addresses, for that button. */
+  pics?: string[];
 }
+
+/** What the floating orrery can wear. */
+export type OrrerySkin = 'base' | 'holo' | 'ink' | 'pixel' | 'jelly' | 'petal' | 'crystal';
 
 export type OrreryFrame = 'close' | 'medium' | 'whole';
 export interface OrreryWidgets {
@@ -161,6 +169,15 @@ export interface OrreryApi {
   knobText(k: string, v: number): string;
   /** The link layer: every link, or none. */
   setLinks(on: boolean): void;
+  /** Whether the supporters' skies and suns are open. Closed, they can still
+      be tried from the LOOK tab for a few seconds. */
+  setUnlocked(on: boolean): void;
+  /** Wear this sky and this sun in the full view, once they are open. */
+  setLook(sky: string, sun: string): void;
+  /** Floating only: what it wears. */
+  setSkin(skin: OrrerySkin): void;
+  /** Floating only: whether the page underneath is a light one. */
+  setLight(on: boolean): void;
   /** Re-read the widgets' state into the WIDGETS tab. */
   syncWidgets(): void;
   /** Re-measure against the container. Call when the leaf changes size. */
@@ -179,6 +196,11 @@ export interface OrreryBoot {
   float?: boolean;
   /** Floating only: the starting frame, as for setFrame(). */
   fit?: number;
+  /** As setUnlocked(), so the first sky painted is the one chosen. */
+  unlocked?: boolean;
+  /** Floating only: as setSkin() and setLight(). */
+  skin?: OrrerySkin;
+  light?: boolean;
 }
 
 export declare function createOrrery(root: HTMLElement, store?: OrreryStore,

@@ -256,6 +256,58 @@
 .vo-fp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px 0; }
 .vo-fp-seg button { font-size: var(--font-ui-smaller); padding: 2px 4px; height: auto; }
 .vo-fp-seg button.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.vo-fp-skins button { white-space: normal; line-height: 1.25; min-height: 26px; }
+.vo-fp-note { font-size: var(--font-ui-smaller); color: var(--text-faint); padding: 2px 0; }
+/* The support window. It opens over the sky, or stands in for it, so it keeps
+   the sky's own dark whatever the theme is. */
+.modal.vo-support { width: min(460px, 94vw); min-width: 0; padding: 0; overflow: hidden auto; background: #0b0e16; color: #eef3fc; border: 1px solid #263044; border-radius: 14px; }
+.modal.vo-support :is(.modal-close-button, .modal-header-button) { opacity: 1; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; box-shadow: none; z-index: 2; background: rgba(6, 9, 16, .62); color: #eef3fc; --icon-color: #eef3fc; --icon-opacity: 1; }
+.modal.vo-support :is(.modal-close-button, .modal-header-button):hover { background: rgba(6, 9, 16, .9); }
+.vo-support-photos { position: relative; flex: none; height: 200px; overflow: hidden; background: #04060c; }
+.vo-support-photos img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; animation: vo-support-pan 25s linear infinite; }
+.vo-support.is-open .vo-support-photos img { animation: none; transition: opacity .7s; }
+.vo-support-photos img.is-on { opacity: 1; }
+@keyframes vo-support-pan {
+  0% { opacity: 0; transform: scale(1.03) translateX(-1.4%); }
+  4%, 20% { opacity: 1; }
+  24% { opacity: 0; transform: scale(1.06) translateX(1.4%); }
+  100% { opacity: 0; }
+}
+.vo-support .modal-header { margin: 0; padding: 20px 26px 0; }
+.vo-support .modal-title { font-size: 20px; line-height: 1.35; font-weight: 700; color: #eef3fc; text-align: left; overflow-wrap: anywhere; }
+.vo-support:lang(ko) { word-break: keep-all; }
+.vo-support .modal-header { flex: none; height: auto; }
+/* the window scrolls as one piece, photograph and all */
+.vo-support .modal-content { flex: none; overflow: visible; margin: 0; padding: 8px 26px 22px; }
+.vo-support p { margin: 0; line-height: 1.6; color: #a9b4c7; overflow-wrap: anywhere; }
+.vo-support .modal-content button { height: auto; border-radius: 9px; font-size: var(--font-ui-medium); font-weight: 700; box-shadow: none; }
+.vo-support .modal-content button:focus-visible, .vo-support input:focus-visible { outline: 2px solid #8fc7ff; outline-offset: 2px; }
+.vo-support .modal-content .vo-support-main { display: block; width: 100%; margin-top: 18px; padding: 11px 16px; white-space: normal; background: #e8eefb; color: #0a0e18; }
+.vo-support .modal-content .vo-support-main:hover { background: #fff; }
+.vo-support form { margin-top: 20px; }
+.vo-support label { display: block; margin-bottom: 6px; font-size: var(--font-ui-small); color: #a9b4c7; }
+.vo-support-row { display: flex; gap: 8px; }
+.vo-support-row input[type='text'] { flex: 1 1 auto; min-width: 0; height: auto; padding: 9px 12px; border-radius: 9px; border: 1px solid #35415a; background: #05070c; color: #eef3fc; font-size: var(--font-ui-medium); }
+.vo-support-row input[type='text']::placeholder { color: #7c889e; }
+.vo-support .modal-content .vo-support-row button { flex: none; padding: 9px 18px; border: 1px solid #46557a; background: transparent; color: #eef3fc; }
+.vo-support .modal-content .vo-support-row button:hover { background: #182033; }
+.vo-support-note { min-height: 1.5em; margin-top: 8px; line-height: 1.5; font-size: var(--font-ui-smaller); color: #8d99ae; }
+.vo-support-note.is-wrong { color: #ff9d92; }
+.vo-support-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.vo-support .modal-content .vo-support-picks button { display: block; padding: 0; background: none; color: #b9c4d6; font-size: var(--font-ui-smaller); font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; }
+.vo-support-picks span { display: block; white-space: normal; overflow-wrap: anywhere; }
+.vo-support-picks img { display: block; width: 100%; aspect-ratio: 3 / 2; margin-bottom: 6px; object-fit: cover; border-radius: 6px; box-shadow: 0 0 0 1px #2c374c; }
+.vo-support .modal-content .vo-support-picks .is-on { color: #ffd48f; }
+.vo-support-picks .is-on img { box-shadow: 0 0 0 2px #ffc46b; }
+@media (max-height: 640px), (max-width: 440px) {
+  .vo-support-photos { height: 130px; }
+  .vo-support .modal-header { padding: 16px 20px 0; }
+  .vo-support .modal-content { padding: 6px 20px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vo-support-photos img { animation: none; transition: none; }
+  .vo-support:not(.is-open) .vo-support-photos img:first-child { opacity: 1; }
+}
 .vo-fp-sep { height: 1px; margin: 8px 0 2px; background: var(--background-modifier-border); }
 .vo-fp-foot { display: flex; gap: 6px; margin-top: 8px; }
 .vo-fp-foot button { flex: 1 1 auto; font-size: var(--font-ui-smaller); height: auto; padding: 4px 6px; }

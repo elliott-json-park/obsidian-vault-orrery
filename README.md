@@ -141,6 +141,10 @@ send it back. The inspector appears when you select a note.
   thousand stars behind your notes, and a sun that boils when you fly up to
   it. The view opens beside one of your most linked planets; `R` pulls back to
   the whole vault. STARFIELD sets how bright the sky is, down to none.
+- **Other skies and suns** — nine of each, and six skins for the floating
+  orrery, as a [thank-you to supporters](#support). Press one to see it on
+  your own vault for twenty seconds, no code needed. SUN GLOW, SUN SIZE,
+  ZODIACAL LIGHT, SUN HALO and SUN RAYS shape each sun in its own way.
 - **한국어 · English · 日本語 · 中文**, switchable without reloading.
 
 ![Mind map of a vault's index note: the note at the centre with its twenty-four neighbours laid out in a ring, and the reading rail on the right with its excerpt and outbound links](docs/screenshots/mind-map.jpg)
@@ -307,6 +311,13 @@ After you update Vault Orrery, the first time you open the Vault Orrery view you
 ## Support
 
 Vault Orrery is free, and every feature works without paying. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/elliottpark).
+
+There is one optional thank-you. Support once with $3 or more and you get a supporter code. It opens:
+
+- nine skies and nine suns for the full view, from a spiral galaxy and a black hole to a total eclipse, under **Controls → ADVANCED → LOOK**
+- six skins for the floating orrery, in its right-click panel
+
+Enter the code from either place, or from Settings → Vault Orrery → Support. A Vault Pet supporter code works here too, and this one works there. The code is checked on your computer only, and nothing is sent anywhere. The support page opens in your browser, only when you press its button.
 
 ## More from the same author
 

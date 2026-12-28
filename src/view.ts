@@ -1,3 +1,4 @@
+import { LOOK_PICS } from './look-pics';
 import { ItemView, WorkspaceLeaf, Notice, TFile, debounce, setIcon } from 'obsidian';
 import type { OrreryApi } from './engine.generated.js';
 import { mountEngine, hostIcon, openNoteFrom, hoverNote, orreryFiles } from './host';
@@ -48,7 +49,7 @@ export class OrreryView extends ItemView {
          those written back would change the full view's picture. */
       this.api = mountEngine(root,
         this.mini ? this.plugin.engineStoreReadOnly() : this.plugin.engineStore(),
-        this.mini);
+        { mini: this.mini, unlocked: this.plugin.isSupporter() });
     } catch (e) {
       console.error('Vault Orrery: engine failed to start', e);
       showStartError(host, e);
@@ -65,6 +66,8 @@ export class OrreryView extends ItemView {
       icon: hostIcon,
       /* the WIDGETS tab, in the full view only: the mini has no deck */
       widgets: this.mini ? undefined : this.plugin.widgetHooks(),
+      support: this.mini ? undefined : () => this.plugin.openSupport(),
+      pics: this.mini ? undefined : LOOK_PICS.map(p => p.src),
     });
     this.plugin.applySettingsTo(this.api);
 

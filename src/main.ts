@@ -6,14 +6,15 @@ import { OrrerySettingTab, DEFAULT_SETTINGS, type OrrerySettings, type Lang } fr
 import { registerOrreryBasesView } from './bases';
 import { skyReport, renderReport } from './report';
 import { askWhenPicked, maybeAskForStar, starChanged, starOnLoad } from './star';
-import { FloatingOrrery, FLOAT_FIT, type FloatFrame } from './float';
+import { FloatingOrrery, FLOAT_FIT, isSkin, type FloatFrame } from './float';
+import { SupportModal, codeOk } from './support';
 
 /* Opened only when the star request's button is pressed. */
 const REPO_PAGE = 'https://github.com/elliott-json-park/obsidian-vault-orrery';
 
 /** The report's pure functions, for the smoke test, which has no editor
     to insert into. Not part of the plugin's surface. */
-export const __test = { skyReport, renderReport };
+export const __test = { skyReport, renderReport, codeOk };
 
 const ORBIT_ICON = `<circle cx="50" cy="50" r="12" fill="currentColor"/>` +
   `<ellipse cx="50" cy="50" rx="44" ry="18" fill="none" stroke="currentColor" stroke-width="6"/>` +
@@ -304,6 +305,28 @@ export default class VaultOrreryPlugin extends Plugin {
     this.floating = null;
     if (!this.allViews().length) this.texts.clear();
   }
+  /* ---- supporters (support.ts) ------------------------------------------ */
+  isSupporter(): boolean { return this.settings.supporterAt > 0; }
+  openSupport() {
+    new SupportModal(this.app, this.resolveLang(), this.isSupporter(), () => {
+      this.settings.supporterAt = Date.now();
+      void this.saveSettings();
+      this.pushSettingsToViews();
+      this.floating?.supporterChanged();
+    }, (sky, sun) => { void this.wearLook(sky, sun); }).open();
+  }
+
+  /** Put a sky and a sun on and show them. The store is written first, for a
+      full view that is not open yet and reads it as it starts. */
+  private async wearLook(sky: string, sun: string) {
+    let set: Record<string, unknown> = {};
+    try { set = JSON.parse(this.settings.engineStore['orrery2.set'] || '{}') as Record<string, unknown>; }
+    catch { set = {}; }
+    this.engineStore().set('orrery2.set', JSON.stringify({ ...set, sky, sun }));
+    this.allViews().forEach(v => v.getApi()?.setLook(sky, sun));
+    await this.activateView();
+  }
+
   floatFrameChanged() {
     this.floating?.reframe();
   }
@@ -397,6 +420,8 @@ export default class VaultOrreryPlugin extends Plugin {
         if (typeof v === 'number' && Number.isFinite(v)) this.settings.floatTune[k] = v;
     this.settings.floatLinks = this.settings.floatLinks !== false;
     this.settings.floatPaused = !!this.settings.floatPaused;
+    if (!isSkin(this.settings.floatSkin)) this.settings.floatSkin = 'base';
+    this.settings.supporterAt = num(this.settings.supporterAt, 0, Number.MAX_SAFE_INTEGER, 0);
     this.settings.floatLocked = !!this.settings.floatLocked;
     const star = starOnLoad(saved?.starAsk, !!saved, this.manifest.version);
     const starMoved = starChanged(saved?.starAsk, star);
@@ -448,7 +473,7 @@ export default class VaultOrreryPlugin extends Plugin {
      view has a language chip and a MAX NODES knob of its own, and a click on
      either was undone by the next layout event — which is every sidebar
      toggle. Only a change to the *plugin's* value is an instruction. */
-  private pushed = new WeakMap<OrreryApi, { lang: string; maxNodes: number; filters: string; loose: boolean }>();
+  private pushed = new WeakMap<OrreryApi, { lang: string; maxNodes: number; filters: string; loose: boolean; open: boolean }>();
 
   applySettingsTo(api: OrreryApi) {
     const prev = this.pushed.get(api);
@@ -467,7 +492,9 @@ export default class VaultOrreryPlugin extends Plugin {
     /* the engine rebuilds the vault it already holds when this changes */
     const loose = this.settings.looseInFolder;
     if (!prev || prev.loose !== loose) api.setLooseInFolder(loose);
-    this.pushed.set(api, { lang, maxNodes: this.settings.maxNodes, filters: key, loose });
+    const open = this.isSupporter();
+    if (!prev || prev.open !== open) api.setUnlocked(open);
+    this.pushed.set(api, { lang, maxNodes: this.settings.maxNodes, filters: key, loose, open });
   }
 
   /** Whether the engine has a language of its own in the plugin's data file.

@@ -1,5 +1,5 @@
 import { TFile, debounce, setIcon } from 'obsidian';
-import type { OrreryApi } from './engine.generated.js';
+import type { OrreryApi, OrrerySkin } from './engine.generated.js';
 import { mountEngine, orreryFiles } from './host';
 import type VaultOrreryPlugin from './main';
 
@@ -31,6 +31,18 @@ import type VaultOrreryPlugin from './main';
 export type FloatFrame = 'close' | 'medium' | 'whole';
 export const FLOAT_FIT: Record<FloatFrame, number> = { close: 0.3, medium: 0.6, whole: 1.0 };
 
+/* What it can wear, and how much of the fitted vault each is drawn to hold: a
+   jellyfish needs room round it that a plain sky does not. A share of the
+   frame chosen, so close, medium and whole still mean what they say. */
+const SKIN_FIT: Record<OrrerySkin, number> = {
+  base: 1, holo: 1.83, ink: 1.58, pixel: 1, jelly: 1.92, petal: 1.42, crystal: 1.58,
+};
+const SKIN_KEYS = Object.keys(SKIN_FIT) as OrrerySkin[];
+export const isSkin = (v: unknown): v is OrrerySkin =>
+  typeof v === 'string' && (SKIN_KEYS as string[]).includes(v);
+/** How long a skin can be tried without a supporter's code. */
+const SKIN_TRY = 20000;
+
 export interface FloatRect { x: number; y: number; w: number; h: number; }
 
 const MIN = 140;
@@ -49,6 +61,9 @@ const SYNC_DELAY = 2500;
    full view are recognisably the same sky. */
 const TUNE_KEYS = ['spd', 'bri', 'lnk', 'lwd', 'glare', 'gap', 'sph'] as const;
 type TuneKey = typeof TUNE_KEYS[number];
+/** The full view's resting LINK GLOW (LNK_REST in the engine). It dims its idle
+    links and the float does not, so left at that the float keeps its own. */
+const DECK_LNK = 1.3;
 
 /* The zoom slider runs over the fit itself, on a log scale, further away to
    the left. */
@@ -68,6 +83,9 @@ const WORDS: Record<'ko' | 'en', Words> = {
     show: '표시', links: '링크 보이기', opacity: '투명도',
     lock: '위치 잠금', follow: '전체 뷰 설정 따르기',
     reset: '전체 뷰 값으로 되돌리기', off: '플로팅 오러리 끄기',
+    skin: '스킨', base: '기본', holo: '홀로그램', ink: '잉크 성도', pixel: '픽셀 우주',
+    jelly: '해파리', petal: '벚꽃 궤도', crystal: '수정 파편',
+    try: '누르면 20초 동안 미리 봅니다', code: '후원자 코드 넣기',
   },
   en: {
     title: 'Floating orrery', view: 'View', zoom: 'Zoom',
@@ -79,6 +97,9 @@ const WORDS: Record<'ko' | 'en', Words> = {
     show: 'Show', links: 'Links', opacity: 'Opacity',
     lock: 'Lock position', follow: 'Follow the full view',
     reset: 'Back to the full view value', off: 'Turn off the floating orrery',
+    skin: 'Skin', base: 'Plain', holo: 'Hologram', ink: 'Ink chart', pixel: 'Pixel space',
+    jelly: 'Jellyfish', petal: 'Petals', crystal: 'Crystals',
+    try: 'Press one to see it for 20 seconds', code: 'Enter a supporter code',
   },
 };
 
@@ -96,6 +117,8 @@ export class FloatingOrrery {
   private visible = false;
   private panel: HTMLElement | null = null;
   private panelOff: Array<() => void> = [];
+  private trying: OrrerySkin | null = null;   // a skin being looked at without a code
+  private tryTimer = 0;
   private panelPos: { x: number; y: number } | null = null;
 
   constructor(private plugin: VaultOrreryPlugin) {
@@ -156,6 +179,7 @@ export class FloatingOrrery {
     try {
       this.api = mountEngine(this.root, this.plugin.engineStoreReadOnly(), {
         mini: true, float: true, fit: this.fit(),
+        unlocked: this.plugin.isSupporter(), skin: this.skin(), light: this.isLight(),
       });
     } catch (e) {
       console.error('Vault Orrery: the floating orrery failed to start', e);
@@ -182,6 +206,9 @@ export class FloatingOrrery {
       .forEach(r => this.off.push(() => v.offref(r)));
     const res = mc.on('resolved', bump);
     this.off.push(() => mc.offref(res));
+    /* the ink chart is drawn dark on a light theme and light on a dark one */
+    const css = app.workspace.on('css-change', () => this.api?.setLight(this.isLight()));
+    this.off.push(() => app.workspace.offref(css));
     void this.loadVault();
   }
 
@@ -226,7 +253,7 @@ export class FloatingOrrery {
     for (const kn of api.knobs([...TUNE_KEYS])) {
       const own = s.floatTune[kn.k];
       merged[kn.k] = typeof own === 'number' ? own
-                   : typeof deck[kn.k] === 'number' ? deck[kn.k] : kn.def;
+                   : typeof deck[kn.k] === 'number' && !(kn.k === 'lnk' && deck.lnk === DECK_LNK) ? deck[kn.k] : kn.def;
     }
     api.applySettings(JSON.stringify(merged));
     api.setLinks(s.floatLinks);
@@ -236,8 +263,35 @@ export class FloatingOrrery {
 
   private fit(): number {
     const s = this.plugin.settings;
-    return (FLOAT_FIT[s.floatFrame] ?? FLOAT_FIT.medium) * s.floatZoom;
+    return (FLOAT_FIT[s.floatFrame] ?? FLOAT_FIT.medium) * s.floatZoom * SKIN_FIT[this.skin()];
   }
+
+  /* ---- what it wears ------------------------------------------------------ */
+
+  private skin(): OrrerySkin {
+    return this.trying ?? (this.plugin.isSupporter() ? this.plugin.settings.floatSkin : 'base');
+  }
+  private isLight(): boolean { return document.body.hasClass('theme-light'); }
+  private dress() {
+    this.api?.setFrame(this.fit());
+    this.api?.setSkin(this.skin());
+    this.runGate(true);
+    this.syncPanel();
+  }
+  private pickSkin(k: OrrerySkin) {
+    window.clearTimeout(this.tryTimer);
+    this.trying = null;
+    if (k === 'base' || this.plugin.isSupporter()) {
+      this.plugin.settings.floatSkin = k;
+      this.saveSoon();
+    } else {
+      this.trying = k;
+      this.tryTimer = window.setTimeout(() => { this.trying = null; this.dress(); }, SKIN_TRY);
+    }
+    this.dress();
+  }
+  /** A code was entered: keep on what was being tried. */
+  supporterChanged() { this.pickSkin(this.trying ?? this.plugin.settings.floatSkin); }
   /** The frame or the zoom changed. */
   reframe() {
     this.api?.setFrame(this.fit());
@@ -529,7 +583,7 @@ export class FloatingOrrery {
         this.plugin.syncWidgets();
       });
     });
-    slider(w.zoom, 0, 100, 1, fitToSlider(this.fit()),
+    slider(w.zoom, 0, 100, 1, fitToSlider(this.fit() / SKIN_FIT[this.skin()]),
       v => (FLOAT_FIT.medium / sliderToFit(v)).toFixed(2) + 'x',
       v => {
         s.floatZoom = sliderToFit(v) / (FLOAT_FIT[s.floatFrame] ?? FLOAT_FIT.medium);
@@ -537,6 +591,19 @@ export class FloatingOrrery {
         seg.querySelectorAll('button').forEach(b => b.removeClass('is-on'));
         this.saveSoon();
       });
+
+    section(w.skin);
+    const skins = p.createDiv({ cls: 'vo-fp-seg vo-fp-skins' });
+    SKIN_KEYS.forEach(k => {
+      const b = skins.createEl('button', { text: w[k] });
+      b.toggleClass('is-on', this.skin() === k);
+      b.addEventListener('click', () => this.pickSkin(k));
+    });
+    if (!this.plugin.isSupporter()) {
+      p.createDiv({ cls: 'vo-fp-note', text: w.try });
+      p.createDiv({ cls: 'vo-fp-foot' }).createEl('button', { text: w.code })
+        .addEventListener('click', () => { this.closePanel(); this.plugin.openSupport(); });
+    }
 
     const knobs = new Map(api ? api.knobs([...TUNE_KEYS]).map(k => [k.k, k] as const) : []);
     const knob = (k: TuneKey) => {
@@ -593,6 +660,7 @@ export class FloatingOrrery {
 
   destroy() {
     this.closePanel();
+    window.clearTimeout(this.tryTimer);
     this.scheduleSync.cancel();
     this.settingsChanged.cancel();
     this.applySoon.cancel();
