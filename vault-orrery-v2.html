@@ -5790,6 +5790,16 @@ scene.add(fillLight);
    copper rather than black, because the only light getting in has come the
    long way through the eclipsing world's own atmosphere. */
 const STAR_I = 1.55;
+/* Light added on top of a finished colour, just before it is written. three
+   r128 has no <output_fragment> chunk, and replacing one that is not there
+   does nothing and says nothing, so this looks for the line itself. The mini
+   and the floating orrery keep the plainer look they have always had. */
+const LIT_OUT = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+function litOut(sh, code) {
+  if (!SKY2.on) return;
+  if (!sh.fragmentShader.includes(LIT_OUT)) console.warn('[orrery] shader: output line not found');
+  sh.fragmentShader = sh.fragmentShader.replace(LIT_OUT, () => code + '  ' + LIT_OUT);
+}
 function starLit(sh, instanced) {
   sh.vertexShader = (instanced
       ? 'attribute vec4 aStar; attribute vec4 aStarCol; attribute vec4 aOcc; attribute float aOccS; attribute vec4 aRingS;\n'
@@ -5943,7 +5953,7 @@ function starLit(sh, instanced) {
                    was the case the old constant could not tell apart from
                    any other, and it is the one that looks like a
                    photograph when you get it right. */
-  sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
+  litOut(sh,
     '  {\n' +
     '    vec3 nn = normalize(normal);\n' +
     '    vec3 vv = normalize(vViewPosition);\n' +
@@ -5959,9 +5969,8 @@ function starLit(sh, instanced) {
     '    float phM = min(0.06 * 0.4224 / max(den * sqrt(max(den, 1e-4)), 0.01), 2.2);\n' +
     '    vec3 air = BR * phR * 0.62 + vec3(0.86, 0.90, 1.0) * phM;\n' +
     '    air = (air * tr + diffuseColor.rgb * 0.22) * sTint;\n' +
-    '    outgoingLight += air * fr * day * sInt * vStarCol.a * 1.5;\n' +
-    '  }\n' +
-    '#include <output_fragment>');
+    '    outgoingLight += air * fr * day * sInt * vStarCol.a * 0.75;\n' +
+    '  }\n');
 }
 /* Which star lights body i, and how far that light reaches at 1x spread.
    The hero globe and the instances both read these, so it is decided once,
@@ -7630,16 +7639,16 @@ function worldBody(sh, instanced) {
      photographs blue-violet with a red fringe. Drawing Earth's colour on
      Jupiter's atmosphere would be the exact mistake this file spends its
      comments refusing to make. */
-  sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
+  litOut(sh,
     '  {\n' +
     '    vec3 nn2 = normalize(normal);\n' +
     '    float dp = dot(nn2, sDir);\n' +
     '    float day = smoothstep(-0.45, 0.85, dp);\n' +
     '    float lit = day * day * sInt * vStarCol.a;\n' +
-    '    outgoingLight += mix(mTint, vStarCol.rgb, 0.34) * sTint * lit * 0.17;\n' +
+    '    outgoingLight += mix(mTint, vStarCol.rgb, 0.34) * sTint * lit * 0.051;\n' +
     '    float edge = pow(1.0 - max(dot(nn2, normalize(vViewPosition)), 0.0), 4.0);\n' +
     '    outgoingLight += mix(mTint, vec3(1.0), 0.45) * edge * smoothstep(-0.15, 0.6, dp)\n' +
-    '                     * sInt * vStarCol.a * 0.85;\n' +
+    '                     * sInt * vStarCol.a * 0.255;\n' +
     /* ---- the glint ----
        Water is the one genuinely mirror-like surface a world has, and the
        specular patch it throws back is the brightest thing in any photograph
@@ -7649,7 +7658,7 @@ function worldBody(sh, instanced) {
     '    if (mWater > 0.01) {\n' +
     '      vec3 hv = normalize(sDir + normalize(vViewPosition));\n' +
     '      float sp = pow(max(dot(nn2, hv), 0.0), 120.0);\n' +
-    '      outgoingLight += vStarCol.rgb * sTint * sp * mWater * sInt * vStarCol.a * 1.35;\n' +
+    '      outgoingLight += vStarCol.rgb * sTint * sp * mWater * sInt * vStarCol.a * 0.405;\n' +
     '    }\n' +
     /* ---- and the opposition surge ----
        A regolith surface is disproportionately bright at full phase, and by
@@ -7663,12 +7672,11 @@ function worldBody(sh, instanced) {
        not do this, because neither of them is a pile of rubble. */
     '    if (mRock > 0.5) {\n' +
     '      float ph = dot(sDir, normalize(vViewPosition));\n' +
-    '      outgoingLight *= 1.0 + 0.95 * exp(-(1.0 - ph) * 55.0);\n' +
+    '      outgoingLight *= 1.0 + 0.285 * exp(-(1.0 - ph) * 55.0);\n' +
     '    }\n' +
     '  }\n' +
     '  outgoingLight += mix(vec3(0.42, 0.52, 1.0), vec3(1.0, 0.42, 0.62), 0.22)\n' +
-    '                   * mGlow * 0.85;\n' +
-    '#include <output_fragment>');
+    '                   * mGlow * 0.24;\n');
 }
 /* The seed, per body. Path-derived, so it survives a reload; the plate count
    follows the radius, so a moon is not wearing a planet's plating. */
@@ -10170,7 +10178,7 @@ if (ringIdx.length) {
       '  vRR = aRing.w;');
     sh.fragmentShader = 'varying vec3 vRP; varying vec3 vRC; varying vec3 vRS; varying float vRR;\nuniform vec4 uHole; uniform float uHoleFar;\n' +
       sh.fragmentShader;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
+    litOut(sh,
       '  {\n' +
       '    vec3 L = normalize(vRS - vRC);\n' +
       '    vec3 rel = vRP - vRC;\n' +
@@ -10186,23 +10194,22 @@ if (ringIdx.length) {
       '    float fw = min(0.6156 / max(den * sqrt(max(den, 1e-4)), 0.02), 4.0);\n' +
       '    outgoingLight *= sh * (0.70 + 0.32 * fw);\n' +
       '    diffuseColor.a *= sh;\n' +
-      '  }\n' +
-      '#include <output_fragment>');
+      '  }\n');
   };
   /* Rings leave no depth behind, so the black hole cannot tell that one is in
      front of it. They are drawn after it instead, and whatever part of a ring
      really is behind gives way to the bent sky here. */
-  const ringShade = ringMat.onBeforeCompile, RING_OUT = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+  const ringShade = ringMat.onBeforeCompile;
   ringMat.onBeforeCompile = sh => {
     ringShade(sh);
-    if (!sh.fragmentShader.includes(RING_OUT)) console.warn('[orrery] ring shader: output line not found');
-    sh.fragmentShader = sh.fragmentShader.replace(RING_OUT,
+    if (!sh.fragmentShader.includes(LIT_OUT)) console.warn('[orrery] ring shader: output line not found');
+    sh.fragmentShader = sh.fragmentShader.replace(LIT_OUT,
       '  if (uHole.w > 0.0) {\n' +
       '    vec3 hc = (viewMatrix * vec4(uHole.xyz, 1.0)).xyz, hd = normalize(vRP);\n' +
       '    float ht = dot(hc, hd), hb = length(hc - hd * ht) / uHole.w;\n' +
       '    float cover = 1.0 - smoothstep(mix(8.0, 2.5, uHoleFar), mix(12.0, 4.6, uHoleFar), hb);\n' +
       '    diffuseColor.a *= 1.0 - cover * smoothstep(-0.5, 0.5, (length(vRP) - ht) / uHole.w);\n' +
-      '  }\n  ' + RING_OUT);
+      '  }\n  ' + LIT_OUT);
   };
   ringMesh = new THREE.InstancedMesh(ringGeo, ringMat, ringIdx.length);
   ringMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
