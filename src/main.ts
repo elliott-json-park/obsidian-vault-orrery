@@ -437,6 +437,7 @@ export default class VaultOrreryPlugin extends Plugin {
       name: this.manifest.name,
       url: REPO_PAGE,
       language: this.resolveLang(),
+      supporter: this.isSupporter(),
       save: next => { this.settings.starAsk = next; return this.saveSettings(); },
     });
   }

@@ -376,7 +376,7 @@
 .vo-star-log dd { margin: 0; color: var(--vo-cy); }
 .vo-star-log dd.is-pending { color: var(--vo-am); animation: vo-star-blink 1.1s steps(2) infinite; }
 .vo-star-body { font-size: 12px; line-height: 1.5; color: rgba(223, 246, 255, 0.72); margin: 0 0 12px; }
-.vo-star-row { display: flex; gap: 6px; }
+.vo-star-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .vo-star-modal .vo-star-btn {
   flex: 1;
   height: auto;

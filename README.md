@@ -304,9 +304,9 @@ Desktop only: the renderer needs WebGL.
 
 ---
 
-## One-time message
+## Message after an update
 
-After you update Vault Orrery, the first time you open the Vault Orrery view yourself, a small window asks you to star this repository on GitHub if you find the plugin useful. It appears only for people who updated (never on a fresh install) and never at start-up. Press its star button and it never appears again; otherwise each design of the window is shown at most once (the redesigned window from 2.3.2 is shown once more to people who saw the first one). Its button opens the repository in your browser only when you press it, and nothing in the plugin depends on it. There are no other messages or ads.
+After you update Vault Orrery, the first time you open the Vault Orrery view yourself, a small window asks for a GitHub star or a [coffee](https://buymeacoffee.com/elliottpark) if you find the plugin useful. It appears once per new version, only for people who updated (never on a fresh install) and never at start-up. Close it with the ✕ or Esc. Once you press the star button, the window no longer asks for a star. Supporters are not asked for a coffee. Its buttons open a page in your browser only when you press them, and nothing in the plugin depends on it. There are no other messages or ads.
 
 ## Support
 
