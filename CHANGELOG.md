@@ -4,6 +4,10 @@ Each version's section here becomes that release's description on GitHub —
 `.github/workflows/release.yml` reads it when the tag is pushed, and refuses to
 publish a version that has no section.
 
+## 2.12.1
+
+- **The window after an update now has a coffee button.** It asks for a GitHub star or a coffee, and appears once per new version instead of only once. It still never appears on a fresh install or at start-up, and its buttons open a page only when you press them.
+
 ## 2.12.0
 
 - **Planets cast a shadow on their rings.** The part of a ring behind its planet now falls dark, so a ringed note reads as a solid thing with a star shining on it.
